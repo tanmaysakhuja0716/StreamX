@@ -87,26 +87,41 @@ business logic should remain on trusted backend servers.
 
 ## Installation
 
-StreamX is currently in its pre-release development stage.
+StreamX v0.1.0 is publicly available on GitHub.
 
-Install from a locally generated wheel:
+### Install directly from GitHub
 
-    python -m pip install streamx-0.1.0-py3-none-any.whl
+```bash
+python -m pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.1.0/streamx_ui-0.1.0-py3-none-any.whl
+```
 
-Or install from source:
+### Install from source
 
-    python -m pip install .
+```bash
+git clone https://github.com/tanmaysakhuja0716/StreamX.git
+cd StreamX
+python -m pip install .
+```
 
-Python 3.13 has been used for development and testing.
-Compatibility with all declared Python versions has not
-yet been independently verified.
+Verify installation:
+
+```bash
+streamx --version
+```
+
+Streamlit installation is not required.
+
+Python 3.13 has been tested. Other declared Python versions
+have not yet been independently verified.
+
+PyPI publication is deferred.
 
 ## Quick Start
 
 Create an app.py file:
 
 ```python
-import streamlit as st
+import streamx as st
 
 st.title("Hello StreamX")
 
@@ -155,7 +170,7 @@ StreamX can communicate with independent backend services
 through supported HTTP request APIs.
 
 ```python
-import streamlit as st
+import streamx as st
 import requests
 
 st.title("Backend Integration")
@@ -230,19 +245,23 @@ every Streamlit API or the entire Python ecosystem.
 
 ## Project Structure
 
-    StreamX/
-    ├── compiler/
-    ├── renderer/
-    │   ├── components/
-    │   ├── core/
-    │   ├── libraries/
-    │   └── vendor/
-    ├── streamx/
-    ├── examples/
-    ├── tests/
-    ├── docs/
-    ├── devserver.py
-    └── pyproject.toml
+```text
+StreamX/
+├── streamx/
+│   └── __init__.py
+├── streamx_ui/
+│   ├── compiler/
+│   ├── renderer/
+│   ├── cli.py
+│   ├── builder.py
+│   └── devserver.py
+├── examples/
+├── tests/
+├── docs/
+├── LICENSE
+├── THIRD_PARTY_NOTICES.md
+└── pyproject.toml
+```
 
 ## Testing and Stability
 
@@ -289,8 +308,8 @@ Version: 0.1.0
 - Local production deployment tested
 - Automated regression suite passed
 - Standalone package installation tested
-- Documentation in progress
-- Public release pending
+- Documentation available
+- Public GitHub release available
 
 ## Vision
 
@@ -308,4 +327,11 @@ Developed by Tanmay Sakhuja.
 
 ## License
 
-License selection is pending before public release.
+Original StreamX framework code is licensed under MIT.
+
+Copyright (c) 2026 Tanmay Sakhuja.
+
+Bundled third-party dependencies retain their respective licenses.
+
+See [LICENSE](LICENSE) and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
