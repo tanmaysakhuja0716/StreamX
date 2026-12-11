@@ -1,0 +1,769 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #f5f7fb;
+    color: #202938;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+#app {
+    max-width: 850px;
+    margin: 50px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 5px 25px #0000000d;
+}
+
+.streamx-element {
+    margin-bottom: 22px;
+}
+
+input[type="text"] {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 9px;
+    border: 1px solid #ccd2dc;
+    border-radius: 7px;
+}
+
+button {
+    padding: 11px 22px;
+    border: none;
+    border-radius: 7px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+.streamx-warning {
+    background: #fff3cd;
+    color: #664d03;
+    border: 1px solid #ffecb5;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+}
+.streamx-success,
+.streamx-info,
+.streamx-error {
+    padding: 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+}
+
+.streamx-success {
+    background: #d1e7dd;
+    color: #0f5132;
+}
+
+.streamx-info {
+    background: #cff4fc;
+    color: #055160;
+}
+
+.streamx-error {
+    background: #f8d7da;
+    color: #842029;
+}
+
+.streamx-markdown p {
+    margin: 6px 0;
+}
+
+pre {
+    background: #202124;
+    color: white;
+    padding: 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+#app {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.streamx-wide #app {
+    max-width: 100%;
+    margin: 0;
+}
+.streamx-link-button {
+    display: inline-block;
+    padding: 10px 16px;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.streamx-tab-buttons {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.streamx-expander-content {
+    padding: 12px;
+}
+.streamx-expander {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 12px 0;
+}
+
+.streamx-expander summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.streamx-expander-content {
+    padding: 12px 4px 4px;
+}
+
+.streamx-tab-buttons {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #ddd;
+}
+
+.streamx-tab-button {
+    padding: 10px 16px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.streamx-tab-button.active {
+    border-bottom: 3px solid #2563eb;
+    font-weight: bold;
+}
+
+.streamx-tab-panel {
+    padding: 8px 0;
+}
+/* Columns */
+
+.streamx-columns {
+    display: grid;
+    gap: 20px;
+    width: 100%;
+    margin: 12px 0;
+}
+
+.streamx-column {
+    min-width: 0;
+}
+
+/* Container */
+
+.streamx-container {
+    width: 100%;
+    margin: 10px 0;
+}
+
+/* Sidebar */
+
+.streamx-sidebar {
+    width: 100%;
+    max-width: 250px;
+    padding: 18px;
+    background: #f3f4f6;
+    border-radius: 10px;
+    margin: 12px 0;
+}
+
+/* Empty */
+
+.streamx-empty {
+    min-height: 4px;
+}
+
+/* Spinner */
+
+.streamx-spinner {
+    padding: 14px;
+    border-radius: 8px;
+    background: #f8fafc;
+    margin: 12px 0;
+}
+
+.streamx-spinner-label {
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.streamx-spinner-content {
+    padding-left: 8px;
+}/* Forms */
+
+.streamx-form {
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 18px;
+    margin: 14px 0;
+}
+
+/* Form Submit */
+
+.streamx-form-submit {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+/* Write */
+
+.streamx-write {
+    margin: 10px 0;
+}
+
+/* JSON */
+
+.streamx-json {
+    background: #f3f4f6;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13px;
+}
+
+/* Dataframe */
+
+.streamx-dataframe {
+    width: 100%;
+    overflow-x: auto;
+    margin: 14px 0;
+}
+
+.streamx-dataframe-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.streamx-dataframe-table th,
+.streamx-dataframe-table td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: left;
+}
+
+.streamx-dataframe-table th {
+    background: #f3f4f6;
+    font-weight: 600;
+}/* Table */
+
+.streamx-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin: 14px 0;
+}
+
+.streamx-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.streamx-table th,
+.streamx-table td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+
+/* Multiselect */
+
+.streamx-multiselect {
+    width: 100%;
+    min-height: 100px;
+    padding: 8px;
+    margin-top: 8px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+}
+
+/* Pills */
+
+.streamx-pills,
+.streamx-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.streamx-pill,
+.streamx-segmented button {
+    padding: 9px 15px;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    background: white;
+    cursor: pointer;
+}
+
+.streamx-pill.active,
+.streamx-segmented button.active {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+/* Toast */
+
+/* Toast */
+
+.streamx-toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 99999;
+
+    min-width: 220px;
+    max-width: 360px;
+    box-sizing: border-box;
+
+    padding: 14px 18px;
+    border-radius: 10px;
+
+    background: #1f2937;
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+
+    transition:
+        opacity 0.25s ease,
+        transform 0.25s ease,
+        visibility 0.25s ease;
+
+    pointer-events: none;
+}
+
+.streamx-toast.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}/* Badge */
+
+.streamx-badge {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Help */
+
+.streamx-help {
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin: 10px 0;
+}
+
+.streamx-help summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+/* Exception */
+
+.streamx-exception {
+    background: #fef2f2;
+    color: #b91c1c;
+    padding: 14px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+}
+
+/* LaTeX */
+
+.streamx-latex {
+    padding: 12px;
+    font-family: monospace;
+    font-size: 17px;
+    overflow-x: auto;
+}
+
+/* Logo */
+
+.streamx-logo {
+    max-width: 180px;
+    max-height: 100px;
+    object-fit: contain;
+}
+/* Charts */
+
+.streamx-chart {
+    width: 100%;
+    margin: 18px 0;
+    padding: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.streamx-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.streamx-chart-grid {
+    stroke: #e5e7eb;
+    stroke-width: 1;
+}
+
+.streamx-chart-line {
+    fill: none;
+    stroke: #2563eb;
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.streamx-chart-area {
+    fill: #93c5fd;
+    opacity: 0.4;
+}
+
+.streamx-chart-point {
+    fill: #2563eb;
+}
+
+.streamx-chart-bar {
+    fill: #3b82f6;
+    rx: 4;
+}/* Chat Message */
+
+.streamx-chat-message {
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    margin: 12px 0;
+    background: #f9fafb;
+}
+
+.streamx-chat-role {
+    font-weight: 700;
+    margin-bottom: 8px;
+    text-transform: capitalize;
+}
+
+/* Chat Input */
+
+.streamx-chat-input {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.streamx-chat-input input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+.streamx-chat-input button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+/* Status */
+
+.streamx-status {
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    padding: 12px;
+    margin: 12px 0;
+}
+
+.streamx-status summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.streamx-status-content {
+    padding: 12px 4px;
+}
+
+/* Popover */
+
+.streamx-popover {
+    position: relative;
+    display: inline-block;
+    margin: 12px 0;
+}
+
+.streamx-popover > button {
+    padding: 9px 16px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+}
+
+.streamx-popover-content {
+    padding: 14px;
+    margin-top: 8px;
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+/* Page Link */
+
+.streamx-page-link {
+    display: inline-block;
+    color: #2563eb;
+    text-decoration: none;
+    margin: 8px 0;
+}
+
+.streamx-page-link:hover {
+    text-decoration: underline;
+}/* Feedback */
+
+.streamx-feedback {
+    margin: 15px 0;
+}
+
+.streamx-feedback-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.streamx-feedback-buttons button {
+    padding: 10px 16px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+}
+
+.streamx-feedback-buttons button.active {
+    background: #dbeafe;
+    border-color: #2563eb;
+}
+
+/* Dialog */
+
+.streamx-dialog {
+    width: min(500px, 85vw);
+    border: none;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 10px 40px #0003;
+}
+
+.streamx-dialog::backdrop {
+    background: #0007;
+}
+
+.streamx-dialog-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    border: none;
+    background: transparent;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.streamx-dialog-content {
+    margin-top: 18px;
+}
+
+/* Container border */
+
+.streamx-container-bordered {
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+/* Celebration effects */
+
+.streamx-effect {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 10000;
+}
+
+.streamx-effect span {
+    position: absolute;
+    top: -40px;
+    font-size: 24px;
+    animation: streamx-fall 4s linear forwards;
+}
+
+@keyframes streamx-fall {
+    to {
+        transform: translateY(110vh) rotate(360deg);
+    }
+}
+.streamx-data-editor {
+    width: 100%;
+    overflow-x: auto;
+    margin: 12px 0;
+}
+
+.streamx-data-editor-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.streamx-data-editor-table th,
+.streamx-data-editor-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+.streamx-data-editor-table th {
+    background: #f2f2f2;
+}
+
+.streamx-data-editor-table input {
+    width: 100%;
+    min-width: 70px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    padding: 6px;
+    background: transparent;
+}
+
+.streamx-data-editor-table input:focus {
+    border-color: #4b8bf4;
+    outline: none;
+}
+
+.streamx-data-editor button {
+    margin-top: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+}
+
+.streamx-data-editor {
+    width: 100%;
+    overflow-x: auto;
+    margin: 12px 0;
+}
+
+.streamx-data-editor-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.streamx-data-editor-table th,
+.streamx-data-editor-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+.streamx-data-editor-table th {
+    background: #f2f2f2;
+}
+
+.streamx-data-editor-table input {
+    width: 100%;
+    min-width: 80px;
+    box-sizing: border-box;
+    padding: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: inherit;
+}
+
+.streamx-data-editor-table input:focus {
+    border-color: #4b8bf4;
+    outline: none;
+}
+
+.streamx-data-editor-add {
+    margin-top: 10px;
+    padding: 7px 14px;
+    cursor: pointer;
+}
+
+/* Adapter compatibility overrides */
+.streamx-pills button,.streamx-segmented button,.streamx-tab-buttons button {color:#202938;background:#fff;border:1px solid #ccd2dc;}
+.streamx-pills button.active,.streamx-segmented button.active,.streamx-tab-buttons button.active {color:white;background:#2563eb;}
+.streamx-multiselect,.streamx-rendered select,.streamx-rendered textarea {color:#202938;background:white;}
+.streamx-rendered pre,pre.streamx-rendered {color:#202938;background:#f1f3f5;}
+.streamx-rendered pre:has(code),pre.streamx-rendered:has(code) {color:white;background:#202124;}
+.streamx-rendered > label {display:block;margin-bottom:6px;}
+.streamx-rendered > label:has(input[type=checkbox]),.streamx-rendered > label:has(input[type=radio]) {display:inline-flex;align-items:center;}
+.streamx-rendered {margin-bottom:12px;}
+.streamx-column {min-width:0;}
+.streamx-rendered textarea {width:100%;min-height:80px;}
+.streamx-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #d5d5d5;
+}
+
+.streamx-navigation button {
+    padding: 9px 16px;
+    border: 1px solid #d5d5d5;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.streamx-navigation button:hover {
+    border-color: #ff4b4b;
+    color: #ff4b4b;
+}
+
+.streamx-navigation button.active {
+    background: #ff4b4b;
+    border-color: #ff4b4b;
+    color: white;
+}
+
+.streamx-navigation h4 {
+    width: 100%;
+    margin: 8px 0;
+}

@@ -1,0 +1,135 @@
+# Production Deployment
+
+StreamX generates standalone frontend applications
+containing compiled JavaScript and static assets.
+
+A persistent Python UI execution server is not
+required to run the generated production application.
+
+## Build
+
+    streamx build app.py --output production
+
+The default output directory is dist.
+
+The output directory must not already exist.
+
+## Preview a Root Deployment
+
+    npx --yes serve@14.2.4 -s production -l 8765
+
+Open:
+
+    http://localhost:8765
+
+SPA routing allows direct navigation and refreshes
+on supported nested application routes.
+
+## Basic Static Preview
+
+    python -m http.server 8765 --directory production
+
+This can serve static files but does not provide
+general SPA fallback routing for nested URLs.
+
+## Subdirectory Deployment
+
+Build an application for /myapp/:
+
+    streamx build app.py \
+        --output hosting/myapp \
+        --base-path /myapp/
+
+Create hosting/serve.json:
+
+```json
+{
+    "rewrites": [
+        {
+            "source": "myapp/**",
+            "destination": "/myapp/index.html"
+        }
+    ]
+}
+```
+
+Start the preview server:
+
+    npx --yes serve@14.2.4 hosting -l 8765
+
+Open:
+
+    http://localhost:8765/myapp/
+
+## Hosting Configuration
+
+Root production builds generate configuration files
+for Netlify-style redirects and Vercel rewrites.
+
+Other hosting environments must be configured
+according to their SPA routing requirements.
+
+Subdirectory deployments require appropriate
+base-path and host-specific routing configuration.
+
+## Production Build Behavior
+
+The production builder:
+
+- Compiles the application.
+- Includes required frontend assets.
+- Disables development diagnostics.
+- Removes development hot-reload functionality.
+- Removes Python source files and source maps
+  from the generated frontend output.
+- Configures the deployment base path.
+
+Compiled frontend code remains accessible to users.
+
+## Backend Services
+
+Production frontend applications can communicate
+with separately deployed backend APIs.
+
+Use the actual production backend URL rather than
+localhost addresses intended for development.
+
+Configure HTTPS, CORS, authentication and authorization.
+
+## Resource Model
+
+Static hosting delivers the application files.
+
+The user's browser performs supported frontend
+computation using local CPU and memory.
+
+This is the fundamental architectural motivation
+behind StreamX.
+
+Traditional server-driven Python applications depend
+on server resources for application execution.
+
+StreamX distributes supported frontend computation
+across the devices of individual users rather than
+centralizing that computation on a Python UI server.
+
+Server-side resources are still required for backend
+services, databases, hosting and network delivery.
+
+StreamX reduces dependence on persistent server-side
+UI execution rather than eliminating infrastructure.
+
+## Verification Status
+
+The following have been successfully tested locally:
+
+- Root production deployment
+- Subdirectory deployment
+- Multipage navigation and refresh
+- Browser-side state
+- Persistent storage
+- HTTP backend integration
+- Standalone package installation
+- Production builds from installed packages
+
+Actual cloud-hosting deployment remains to be verified.

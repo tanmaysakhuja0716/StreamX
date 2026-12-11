@@ -1,0 +1,193 @@
+const dataCache = new Map();
+const resourceCache = new Map();
+
+const DEFAULT_DATA_LIMIT = 256;
+const DEFAULT_RESOURCE_LIMIT = 32;
+
+const counters = {
+    hits: 0,
+    misses: 0,
+    evictions: 0,
+    expired: 0,
+    invalidated: 0
+};
+
+function createDecorator(store, copyData) {
+    function decorate(fn, options = {}) {
+        const functionKey = JSON.stringify([
+            fn.name,
+            fn.toString()
+        ]);
+
+        if (!store.has(functionKey)) {
+            store.set(functionKey, {
+                entries: new Map(),
+                generation: 0,
+                lastCleanup: 0
+            });
+        }
+
+        const record = store.get(functionKey);
+        const cache = record.entries;
+
+        const defaultLimit = copyData
+            ? DEFAULT_DATA_LIMIT
+            : DEFAULT_RESOURCE_LIMIT;
+
+        const limit = options.max_entries == null
+            ? defaultLimit
+            : Number(options.max_entries);
+
+        const ttl = options.ttl == null
+            ? Infinity
+            : Number(options.ttl) * 1000;
+
+        if (!Number.isSafeInteger(limit) || limit < 0) {
+            throw new Error("Invalid cache max_entries");
+        }
+
+        if (Number.isNaN(ttl) || ttl < 0) {
+            throw new Error("Invalid cache TTL");
+        }
+
+        function cleanupExpired(now) {
+            if (!Number.isFinite(ttl)) return;
+
+            if (now - record.lastCleanup < 1000) return;
+
+            record.lastCleanup = now;
+
+            for (const [key, entry] of cache) {
+                if (now - entry.time >= ttl) {
+                    cache.delete(key);
+                    counters.expired++;
+                }
+            }
+        }
+
+        function copy(value) {
+            return copyData
+                ? structuredClone(value)
+                : value;
+        }
+
+        function save(key, value, generation) {
+            if (generation !== record.generation) {
+                counters.invalidated++;
+                return;
+            }
+
+            if (limit === 0 || ttl === 0) return;
+
+            cache.delete(key);
+
+            cache.set(key, {
+                value: copy(value),
+                time: Date.now()
+            });
+
+            while (cache.size > limit) {
+                cache.delete(cache.keys().next().value);
+                counters.evictions++;
+            }
+        }
+
+        function wrapped(...args) {
+            const key = JSON.stringify(args);
+            const now = Date.now();
+
+            cleanupExpired(now);
+
+            const saved = cache.get(key);
+
+            if (saved && now - saved.time < ttl) {
+                counters.hits++;
+
+                cache.delete(key);
+                cache.set(key, saved);
+
+                return copy(saved.value);
+            }
+
+            if (saved) {
+                cache.delete(key);
+                counters.expired++;
+            }
+
+            counters.misses++;
+
+            const generation = record.generation;
+            const result = fn(...args);
+
+            if (result instanceof Promise) {
+                return result.then(value => {
+                    save(key, value, generation);
+                    return value;
+                });
+            }
+
+            save(key, result, generation);
+
+            return result;
+        }
+
+        wrapped.clear = () => {
+            record.generation++;
+            cache.clear();
+        };
+
+        wrapped.py_clear = wrapped.clear;
+
+        return wrapped;
+    }
+
+    function decorator(first = {}) {
+        if (typeof first === "function") {
+            return decorate(first);
+        }
+
+        const options = { ...first };
+
+        delete options.__kwargtrans__;
+
+        return fn => decorate(fn, options);
+    }
+
+    decorator.clear = () => {
+        for (const record of store.values()) {
+            record.generation++;
+            record.entries.clear();
+        }
+    };
+
+    decorator.py_clear = decorator.clear;
+
+    return decorator;
+}
+
+export const cacheData = createDecorator(dataCache, true);
+
+export const cacheResource = createDecorator(
+    resourceCache, false
+);
+
+export function getCacheStats() {
+    function stats(store) {
+        let entries = 0;
+
+        for (const record of store.values()) {
+            entries += record.entries.size;
+        }
+
+        return {
+            functions: store.size,
+            entries
+        };
+    }
+
+    return {
+        data: stats(dataCache),
+        resource: stats(resourceCache),
+        ...counters
+    };
+}

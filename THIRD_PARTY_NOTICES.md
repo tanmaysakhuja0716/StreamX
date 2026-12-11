@@ -1,0 +1,135 @@
+# StreamX Third-Party Notices
+
+StreamX includes third-party software distributed under
+its respective upstream licenses.
+
+The StreamX license applies to original StreamX code.
+Third-party components retain their original licenses.
+
+## Bundled Components
+
+| Component | Version | License |
+|---|---|---|
+| Marked | 15.0.12 | MIT |
+| DOMPurify | 3.3.1 | Apache-2.0 OR MPL-2.0 |
+| Plotly.js | 2.35.2 | MIT |
+| Leaflet | 1.9.4 | BSD-2-Clause |
+| Vega | 5.30.0 | BSD-3-Clause |
+| Vega-Lite | 5.20.1 | BSD-3-Clause |
+| Vega-Embed | 6.26.0 | BSD-3-Clause |
+| Viz.js | 3.11.0 | MIT |
+| Graphviz | 12.2.0 | EPL-1.0 |
+| Expat | 2.6.3 | MIT |
+| Emscripten | 3.1.70 | MIT OR NCSA |
+| Transcrypt | 3.9.5 | Apache-2.0 |
+
+## Upstream Sources
+
+- Viz.js: https://github.com/mdaines/viz-js/tree/release-viz-3.11.0
+- Graphviz: https://gitlab.com/graphviz/graphviz
+- Expat: https://github.com/libexpat/libexpat/tree/R_2_6_3
+- Emscripten: https://github.com/emscripten-core/emscripten/tree/3.1.70
+- Vega: https://github.com/vega/vega/tree/v5.30.0
+- Vega-Lite: https://github.com/vega/vega-lite/tree/v5.20.1
+- Vega-Embed: https://github.com/vega/vega-embed/tree/v6.26.0
+- Transcrypt: https://pypi.org/project/Transcrypt/3.9.5/
+
+## License Inventory
+
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-array-3.2.4/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-color-3.1.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-delaunay-6.0.4/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-dispatch-3.0.1/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-dsv-3.0.1/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-force-3.0.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-format-3.1.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-geo-3.1.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-geo-projection-4.0.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-hierarchy-3.1.2/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-interpolate-3.0.1/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-path-3.1.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-quadtree-3.0.1/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-scale-4.0.2/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-scale-chromatic-3.1.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-shape-3.2.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-time-3.1.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-time-format-4.1.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/d3-timer-3.0.1/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/delaunator-5.0.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/fast-json-patch-3.1.1/LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/dependencies/internmap-2.0.3/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/json-stringify-pretty-compact-3.0.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/robust-predicates-3.0.1/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/semver-6.3.1/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/semver-7.6.2/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/topojson-client-3.1.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/vega-interpreter-1.0.5/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/vega-schema-url-parser-2.2.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/vega-themes-2.15.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/vega-tooltip-0.34.0/LICENSE
+- streamx_ui/renderer/vendor/licenses/dependencies/vega-util-1.17.2/LICENSE
+- streamx_ui/renderer/vendor/licenses/dompurify-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/emscripten-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/emscripten-runtime/AUTHORS
+- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/include/SDL/COPYING
+- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/compiler-rt/LICENSE.TXT
+- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libc/musl/COPYRIGHT
+- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libcxx/LICENSE.TXT
+- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libcxxabi/LICENSE.TXT
+- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libunwind/LICENSE.TXT
+- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/mimalloc/LICENSE
+- streamx_ui/renderer/vendor/licenses/expat-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/graphviz-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/leaflet-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/marked-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/plotly-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/transcrypt-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/transcrypt-NOTICE.txt
+- streamx_ui/renderer/vendor/licenses/vega-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/vega-embed-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/vega-lite-LICENSE.txt
+- streamx_ui/renderer/vendor/licenses/viz-LICENSE.txt
+
+## Additional Notices
+
+Plotly bundled dependency notices are available at:
+streamx_ui/renderer/vendor/charts/plotly.min.js.LICENSE.txt
+
+The dependency inventory conservatively includes both
+identified candidate versions of semver.
+
+This inventory does not constitute a certification of
+complete redistribution compliance.
+
+## Graphviz Source Availability
+
+Graphviz 12.2.0 is distributed under EPL-1.0.
+
+Upstream source archive:
+https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/12.2.0/graphviz-12.2.0.tar.gz
+
+Viz.js integration and build instructions:
+https://github.com/mdaines/viz-js/tree/release-viz-3.11.0
+
+Graphviz retains its original license.
+
+
+## Graphviz Redistribution Terms
+
+Graphviz is licensed under the Eclipse Public License 1.0.
+
+On behalf of all Graphviz contributors, all express and
+implied warranties and conditions are disclaimed,
+including title, non-infringement, merchantability
+and fitness for a particular purpose.
+
+All liability for damages, including direct, indirect,
+special, incidental and consequential damages and lost
+profits, is excluded on behalf of all contributors,
+to the extent permitted by applicable law.
+
+Any provisions differing from the EPL-1.0 are offered
+by the StreamX distributor alone and not by other
+Graphviz contributors.
+
+Graphviz remains subject to its original EPL-1.0 license.

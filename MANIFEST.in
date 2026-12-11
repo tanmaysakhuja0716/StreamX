@@ -1,0 +1,13 @@
+include README.md
+recursive-include docs *.md
+recursive-include streamx_ui *.py
+recursive-include streamx_ui/renderer *
+prune streamx_ui/renderer/transcrypt_builds
+prune streamx_ui/renderer/transcrypt_output
+exclude streamx_ui/renderer/python_app.js
+exclude streamx_ui/renderer/ui.json
+global-exclude *.pyc .DS_Store *.bak *_backup
+
+include LICENSE
+
+include THIRD_PARTY_NOTICES.md

@@ -1,0 +1,468 @@
+import {
+    recordPerformance,
+    getPerformanceReport,
+    resetPerformance
+} from "./core/performance.js";
+
+globalThis.__streamx_profile = getPerformanceReport;
+globalThis.__streamx_reset_profile = resetPerformance;
+
+import { registerLiveRender } from "./core/live_render.js";
+import { bindRouter } from "./core/router.js";
+import { debug } from './debug_config.js';
+
+globalThis.__streamx_debug = debug;
+
+if (debug) {
+    console.info("StreamX debug mode enabled");
+}
+
+import {
+    getDiagnostics,
+    getLastError,
+    clearDiagnostics,
+    getDiagnosticStats,
+    reportError
+} from './core/diagnostics.js';
+
+globalThis.__streamx_errors = getDiagnostics;
+globalThis.__streamx_last_error = getLastError;
+globalThis.__streamx_clear_errors = clearDiagnostics;
+globalThis.__streamx_error_stats = getDiagnosticStats;
+
+window.addEventListener("error", event => {
+    reportError(
+        event.error ?? event.message,
+        "browser"
+    );
+});
+
+window.addEventListener("unhandledrejection", event => {
+    reportError(
+        event.reason,
+        "unhandled_promise"
+    );
+});
+
+import {
+    getSchedulerStats,
+    resetSchedulerStats,
+    cancelScheduledRerun
+} from './core/scheduler.js';
+
+globalThis.__streamx_scheduler = getSchedulerStats;
+globalThis.__streamx_reset_scheduler = resetSchedulerStats;
+
+import { getLibraryStats } from './core/library_loader.js';
+
+globalThis.__streamx_libraries = getLibraryStats;
+
+import {
+    getMarkdownCacheStats,
+    clearMarkdownCache
+} from './components/markdown.js';
+
+globalThis.__streamx_markdown_cache = getMarkdownCacheStats;
+globalThis.__streamx_clear_markdown_cache = clearMarkdownCache;
+
+import { getCacheStats } from './core/cache.js';
+import './libraries/index.js';
+import { mathBridge } from './core/math.js';
+import { randomBridge } from './core/random.js';
+import { cleanupFormState } from './core/streamlit_adapter.js';
+import { syncSidebar } from './core/sidebar.js';
+import { renderRuntimeError } from './core/runtime_error.js';
+
+import { entry, appId } from './python_app.js';
+globalThis.__streamx_app_id = appId;
+import { createStreamlitAdapter } from './core/streamlit_adapter.js';
+import { jsonBridge } from './core/json.js';
+import { createRequests } from './core/requests.js';
+import {
+    reconcile,
+    getReconcileStats
+} from './core/reconcile.js';
+
+globalThis.__streamx_reconcile = getReconcileStats;
+import { createSessionState } from './core/session_state.js';
+globalThis.__streamx_requests = createRequests();
+
+globalThis.__streamx_http_stats = () =>
+    globalThis.__streamx_requests.getRequestStats();
+globalThis.__streamx_json = jsonBridge;
+globalThis.__streamx_math = mathBridge;
+globalThis.__streamx_random = randomBridge;
+
+const app = document.getElementById('app');
+const state = Object.create(null);
+const widgetKeys = new Map();
+const sessionState = createSessionState();
+
+let running = false;
+let pending = false;
+let compiledApp = null;
+
+globalThis.__streamx_generation = 0;
+
+globalThis.__streamx_memory = () => ({
+    widget_state_entries: Object.keys(state).length,
+    registered_widgets: widgetKeys.size,
+    dom_elements: app.querySelectorAll('*').length,
+    cache: getCacheStats(),
+    heap_bytes: performance.memory?.usedJSHeapSize ?? null
+});
+
+
+async function loadPythonApp() {
+    cancelScheduledRerun(loadPythonApp);
+
+    pending = true;
+
+    if (running) return;
+
+    running = true;
+
+    let consecutiveReruns = 0;
+
+    try {
+        while (pending) {
+            pending = false;
+
+            globalThis.__streamx_generation++;
+
+            globalThis.__streamx_requests.cancelObsoleteRequests(
+                globalThis.__streamx_generation
+            );
+            const runStart = performance.now();
+
+            let importTime = 0;
+            let executionTime = 0;
+
+            const sidebarScroll = app.querySelector(
+                ':scope > .streamx-sidebar'
+            )?.scrollTop ?? 0;
+
+            const x = window.scrollX;
+            const y = window.scrollY;
+
+            const scrollPositions = [
+                document.scrollingElement,
+                app,
+                ...app.querySelectorAll('*')
+            ].filter(node =>
+                node && (
+                    node.scrollTop !== 0 ||
+                    node.scrollLeft !== 0
+                )
+            ).map(node => ({
+                node,
+                key: node.dataset?.streamxRenderKey,
+                top: node.scrollTop,
+                left: node.scrollLeft
+            }));
+
+            let userScrolled = false;
+
+            function markUserScroll() {
+                userScrolled = true;
+            }
+
+            function restoreScroll() {
+                if (userScrolled) return;
+
+                let renderKeyIndex = null;
+
+                for (const item of scrollPositions) {
+                    let target = item.node;
+
+                    if (!target.isConnected && item.key) {
+                        if (!renderKeyIndex) {
+                            renderKeyIndex = new Map();
+
+                            for (const node of app.querySelectorAll(
+                                '[data-streamx-render-key]'
+                            )) {
+                                const renderKey =
+                                    node.dataset.streamxRenderKey;
+
+                                if (!renderKeyIndex.has(renderKey)) {
+                                    renderKeyIndex.set(renderKey, node);
+                                }
+                            }
+                        }
+
+                        target = renderKeyIndex.get(item.key);
+                    }
+
+                    if (target?.isConnected) {
+                        target.scrollTop = item.top;
+                        target.scrollLeft = item.left;
+                    }
+                }
+
+                window.scrollTo({
+                    left: x,
+                    top: y,
+                    behavior: 'instant'
+                });
+            }
+
+            const active = document.activeElement;
+            const key = active?.dataset?.streamxKey;
+
+            let start = null;
+            let end = null;
+
+            try {
+                start = active?.selectionStart;
+                end = active?.selectionEnd;
+            } catch {}
+
+            const open = [...app.querySelectorAll('details')]
+                .map(node => node.open);
+
+            const buffer = document.createElement('div');
+
+            const liveGeneration = globalThis.__streamx_generation;
+
+            const finishLiveRender = registerLiveRender(
+                buffer,
+                app,
+                () => liveGeneration === globalThis.__streamx_generation
+            );
+
+           const renderedWidgets = new Set();
+
+globalThis.__streamx_adapter = createStreamlitAdapter(
+    buffer,
+    state,
+    loadPythonApp,
+    sessionState,
+    renderedWidgets,
+    widgetKeys
+);
+
+            try {
+                if (!compiledApp) {
+    const importStart = performance.now();
+
+    compiledApp = await import(entry);
+
+    importTime = performance.now() - importStart;
+}
+
+const executionStart = performance.now();
+
+try {
+    await compiledApp.runApp();
+} finally {
+    executionTime = performance.now() - executionStart;
+
+    globalThis.__streamx_execution_time = executionTime;
+}
+
+            } catch (error) {
+                if (error?.streamxControl === 'rerun') {
+                    consecutiveReruns++;
+
+                    if (consecutiveReruns > 50) {
+                        pending = false;
+
+                        buffer.replaceChildren();
+
+                        buffer.append(renderRuntimeError(
+                            new Error("Too many consecutive reruns. Check st.rerun().")
+                        ));
+                    } else {
+                        pending = true;
+
+                        await new Promise(
+                            resolve => setTimeout(resolve, 0)
+                        );
+
+                        finishLiveRender();
+                        continue;
+                    }
+                }
+
+                if (
+                    error?.streamxControl !== 'stop' &&
+                    error?.streamxControl !== 'rerun'
+                ) {
+                    console.error(error);
+
+                    buffer.append(renderRuntimeError(error));
+                }
+            }
+
+            finishLiveRender();
+
+            buffer.querySelectorAll('details').forEach((node, i) => {
+                if (open[i] !== undefined) {
+                    node.open = open[i];
+                }
+            });
+
+const renderStart = performance.now();
+const preparationTime = renderStart - runStart;
+const activeSessionKeys = new Set();
+
+for (const [id, key] of widgetKeys) {
+    if (key != null && renderedWidgets.has(id)) {
+        activeSessionKeys.add(key);
+    }
+}
+
+for (const [id, key] of widgetKeys) {
+    if (!renderedWidgets.has(id)) {
+        delete state[id];
+        delete state[`__editor_source__:${id}`];
+
+        if (key != null && !activeSessionKeys.has(key)) {
+            delete sessionState[key];
+        }
+
+        widgetKeys.delete(id);
+    }
+}
+cleanupFormState(buffer, state, renderedWidgets);
+
+const reconcileStart = performance.now();
+
+reconcile(app, buffer);
+
+const reconcileTime = performance.now() - reconcileStart;
+
+syncSidebar(app, sidebarScroll);
+
+const renderTime = performance.now() - renderStart;
+
+globalThis.__streamx_performance = {
+    execution_ms: Number(
+        (globalThis.__streamx_execution_time ?? 0).toFixed(2)
+    ),
+    reconciliation_ms: Number(renderTime.toFixed(2)),
+    total_ms: Number(
+        (performance.now() - runStart).toFixed(2)
+    ),
+    elements: app.querySelectorAll('*').length
+};
+
+recordPerformance("application", {
+    ...globalThis.__streamx_performance,
+    import_ms: importTime,
+    execution_ms: executionTime,
+    preparation_ms: Math.max(
+        0,
+        preparationTime - executionTime - importTime
+    ),
+    dom_reconciliation_ms: reconcileTime,
+    cleanup_and_sidebar_ms: Math.max(
+        0,
+        renderTime - reconcileTime
+    )
+});
+
+if (debug) {
+    console.table(globalThis.__streamx_performance);
+}
+
+
+            let next = null;
+
+            if (key !== undefined) {
+                if (active?.isConnected &&
+                    app.contains(active) &&
+                    active.dataset?.streamxKey === key) {
+                    next = active;
+                } else {
+                    for (const node of app.querySelectorAll(
+                        '[data-streamx-key]'
+                    )) {
+                        if (node.dataset.streamxKey === key) {
+                            next = node;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (next) {
+                next.focus({ preventScroll: true });
+
+                try {
+                    if (start != null) {
+                        next.setSelectionRange(start, end);
+                    }
+                } catch {}
+            }
+
+            window.addEventListener(
+                'wheel', markUserScroll,
+                { passive: true, capture: true }
+            );
+
+            window.addEventListener(
+                'touchmove', markUserScroll,
+                { passive: true, capture: true }
+            );
+
+            try {
+            restoreScroll();
+
+            await new Promise(resolve => {
+                let finished = false;
+                let frame = null;
+
+                function finish() {
+                    if (finished) return;
+
+                    finished = true;
+
+                    clearTimeout(timeout);
+
+                    if (frame !== null) {
+                        cancelAnimationFrame(frame);
+                    }
+
+                    resolve();
+                }
+
+                const timeout = setTimeout(finish, 100);
+
+                if (document.hidden) {
+                    finish();
+                    return;
+                }
+
+                frame = requestAnimationFrame(() => {
+                    if (finished) return;
+
+                    restoreScroll();
+
+                    frame = requestAnimationFrame(() => {
+                        if (finished) return;
+
+                        restoreScroll();
+                        finish();
+                    });
+                });
+            });
+            } finally {
+                window.removeEventListener(
+                    'wheel', markUserScroll, true
+                );
+
+                window.removeEventListener(
+                    'touchmove', markUserScroll, true
+                );
+            }
+        }
+    } finally {
+        running = false;
+    }
+}
+
+bindRouter(loadPythonApp);
+
+loadPythonApp();
