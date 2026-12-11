@@ -15,6 +15,12 @@ dependencies = [
     "transcrypt==3.9.5"
 ]
 
+[project.urls]
+Homepage = "https://github.com/tanmaysakhuja0716/StreamX"
+Repository = "https://github.com/tanmaysakhuja0716/StreamX"
+Issues = "https://github.com/tanmaysakhuja0716/StreamX/issues"
+Documentation = "https://github.com/tanmaysakhuja0716/StreamX/tree/main/docs"
+
 [project.scripts]
 streamx = "streamx_ui.cli:main"
 

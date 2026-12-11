@@ -133,3 +133,10 @@ by the StreamX distributor alone and not by other
 Graphviz contributors.
 
 Graphviz remains subject to its original EPL-1.0 license.
+
+## Distributor Source Download
+
+Graphviz 12.2.0 source code is made available by
+the StreamX distributor under EPL-1.0 at:
+
+https://github.com/tanmaysakhuja0716/StreamX/releases/download/third-party-sources-v0.1.0/graphviz-12.2.0.tar.gz
