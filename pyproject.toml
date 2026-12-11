@@ -28,7 +28,7 @@ streamx = "streamx_ui.cli:main"
 include-package-data = true
 
 [tool.setuptools.packages.find]
-include = ["streamx_ui", "streamx_ui.*"]
+include = ["streamx", "streamx_ui", "streamx_ui.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
