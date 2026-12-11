@@ -107,7 +107,7 @@ streamx --version
 ### Alternative: Install from GitHub
 
 ```bash
-pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.1.0/streamx_ui-0.1.0-py3-none-any.whl
+pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.1.1/streamx_ui-0.1.1-py3-none-any.whl
 ```
 
 - [PyPI Package](https://pypi.org/project/streamx-ui/)

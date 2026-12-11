@@ -407,7 +407,10 @@ def run_server(
         if DEBUG:
             print("StreamX: Debug mode enabled")
 
-        server = ThreadingHTTPServer(
+        class StreamXHTTPServer(ThreadingHTTPServer):
+            request_queue_size = 256
+
+        server = StreamXHTTPServer(
             ("127.0.0.1", port),
             StreamXHandler
         )
