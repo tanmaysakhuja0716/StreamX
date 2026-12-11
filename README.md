@@ -1,5 +1,10 @@
 # StreamX
 
+[![PyPI](https://img.shields.io/pypi/v/streamx-ui)](https://pypi.org/project/streamx-ui/)
+[![Python](https://img.shields.io/pypi/pyversions/streamx-ui)](https://pypi.org/project/streamx-ui/)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+
 ### Write Python. Run in the Browser.
 
 StreamX is a client-side Python frontend framework designed
@@ -87,34 +92,26 @@ business logic should remain on trusted backend servers.
 
 ## Installation
 
-StreamX v0.1.0 is publicly available on GitHub.
-
-### Install directly from GitHub
+Install StreamX directly from PyPI:
 
 ```bash
-python -m pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.1.0/streamx_ui-0.1.0-py3-none-any.whl
+pip install streamx-ui
 ```
 
-### Install from source
-
-```bash
-git clone https://github.com/tanmaysakhuja0716/StreamX.git
-cd StreamX
-python -m pip install .
-```
-
-Verify installation:
+Verify your installation:
 
 ```bash
 streamx --version
 ```
 
-Streamlit installation is not required.
+### Alternative: Install from GitHub
 
-Python 3.13 has been tested. Other declared Python versions
-have not yet been independently verified.
+```bash
+pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.1.0/streamx_ui-0.1.0-py3-none-any.whl
+```
 
-PyPI publication is deferred.
+- [PyPI Package](https://pypi.org/project/streamx-ui/)
+- [GitHub Releases](https://github.com/tanmaysakhuja0716/StreamX/releases)
 
 ## Quick Start
 
