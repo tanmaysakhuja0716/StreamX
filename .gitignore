@@ -26,3 +26,4 @@ streamx_ui/renderer/ui.json
 *.zip
 *.whl
 *.tar.gz
+final_release/
