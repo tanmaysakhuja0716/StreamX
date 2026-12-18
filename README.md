@@ -71,6 +71,27 @@ StreamX does not eliminate the need for backend services.
 Authentication, databases, sensitive operations and protected
 business logic should remain on trusted backend servers.
 
+## Hybrid Python Runtime
+
+The upcoming v0.2.0 release introduces a hybrid execution
+architecture combining Transcrypt and Brython.
+
+- Conditional Python runtime initialization
+- Automatic discovery of compatible installed Python packages
+- Dependency resolution and source bundling
+- JavaScript and Python object interoperability
+- Selected Python standard library support
+- Static deployment of hybrid applications
+
+Compatible Python packages can be used through normal
+Python imports without requiring a dedicated JavaScript
+implementation for each package.
+
+Package and language compatibility remains partial.
+
+See [Hybrid Runtime Documentation](docs/HYBRID_RUNTIME.md)
+for examples, architecture and limitations.
+
 ## Key Features
 
 - Familiar Streamlit-style Python syntax
@@ -234,6 +255,7 @@ every Streamlit API or the entire Python ecosystem.
 - Python
 - Python AST transformations
 - Transcrypt
+- Brython (hybrid runtime)
 - JavaScript
 - HTML and CSS
 - Browser APIs
@@ -263,7 +285,7 @@ StreamX/
 ## Testing and Stability
 
 The current development version has successfully completed
-111 automated regression tests.
+114 automated regression tests.
 
 Testing covers compiler functionality, Python logic,
 widgets, runtime behavior, navigation, HTTP requests,
@@ -277,6 +299,8 @@ These results do not guarantee complete compatibility
 or the absence of defects.
 
 ## Documentation
+
+- [Hybrid Runtime](docs/HYBRID_RUNTIME.md)
 
 - [Getting Started](docs/GETTING_STARTED.md)
 - [UI Components](docs/COMPONENTS.md)

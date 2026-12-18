@@ -13,6 +13,31 @@ inside the browser.
 Not every Python language feature, native extension
 or third-party library is supported.
 
+## Hybrid Runtime Compatibility
+
+StreamX uses Transcrypt and Brython to extend
+browser-side Python compatibility.
+
+The hybrid runtime has several limitations.
+
+- Native CPython extensions are unsupported by
+  automatic package bundling.
+- Some pure-Python packages depend on unavailable
+  standard library or operating system functionality.
+- Dynamic imports and package resources have
+  partial support.
+- Object interoperability covers selected operations.
+- Python and JavaScript semantics may differ.
+- Package compatibility can vary between versions.
+- Additional runtime assets increase download size
+  and initialization time.
+- Large dependency trees may increase build time.
+
+Applications that do not require hybrid execution
+can avoid Brython initialization.
+
+See [Hybrid Runtime](HYBRID_RUNTIME.md).
+
 ## Streamlit Compatibility
 
 StreamX is inspired by Streamlit syntax.
@@ -93,7 +118,7 @@ has not yet been independently established.
 ## Project Maturity
 
 The current development version has passed
-111 automated regression tests.
+114 automated regression tests.
 
 This does not guarantee that every feature combination,
 device or application workload is defect-free.

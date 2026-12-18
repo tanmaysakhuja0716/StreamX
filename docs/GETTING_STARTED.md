@@ -6,7 +6,7 @@ logic directly in the browser.
 
 ## Requirements
 
-- Python
+- Python 3.9 or newer
 - A modern web browser
 - StreamX installation
 
@@ -18,20 +18,34 @@ production builds with SPA routing.
 
 ## Installation
 
-Install from a locally generated wheel:
+Install the latest published StreamX release from PyPI.
 
-    python -m pip install streamx-0.1.0-py3-none-any.whl
+    python -m pip install streamx-ui
 
-Alternatively, install from the source repository:
+Upgrade an existing installation.
+
+    python -m pip install --upgrade streamx-ui
+
+Alternatively, install from a local source checkout.
 
     python -m pip install .
+
+## Development Version
+
+Hybrid runtime functionality is currently available
+in the development version targeting v0.2.0.
+
+To experiment with compatible Python packages, install
+the development version from its source checkout.
+
+See [Hybrid Runtime](HYBRID_RUNTIME.md).
 
 ## Your First Application
 
 Create app.py:
 
 ```python
-import streamlit as st
+import streamx as st
 
 st.set_page_config(
     page_title="My Application",
@@ -84,7 +98,14 @@ The browser executes frontend logic, handles widget
 interactions and manages application state using the
 computing resources of the user's device.
 
-Python compilation occurs during development or build time.
+Application compilation occurs during development
+or build time.
+
+Applications requiring compatible additional Python
+modules can use the hybrid runtime powered by Brython.
+
+StreamX selects the required execution path based
+on supported application imports.
 
 A persistent Python UI execution server is not required
 for the generated production application.
@@ -104,6 +125,7 @@ and its frontend assets.
 
 - [UI Components](COMPONENTS.md)
 - [Python Support](PYTHON_SUPPORT.md)
+- [Hybrid Runtime](HYBRID_RUNTIME.md)
 - [State Management](STATE_MANAGEMENT.md)
 - [Backend Integration](BACKEND_INTEGRATION.md)
 - [Production Deployment](DEPLOYMENT.md)

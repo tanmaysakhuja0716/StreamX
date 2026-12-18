@@ -80,11 +80,45 @@ The production builder:
 - Includes required frontend assets.
 - Disables development diagnostics.
 - Removes development hot-reload functionality.
-- Removes Python source files and source maps
-  from the generated frontend output.
+- Removes standalone Python source files and
+  development source maps from the generated output.
+- May retain embedded Python package sources
+  required by the hybrid runtime.
 - Configures the deployment base path.
 
 Compiled frontend code remains accessible to users.
+
+## Hybrid Application Deployment
+
+Hybrid applications use the standard StreamX build
+command.
+
+    streamx build app.py --output production
+
+Install compatible application dependencies in
+the build environment before compilation.
+
+Depending on application requirements, the generated
+output may include:
+
+- Brython runtime
+- Python standard library assets
+- Compiled JavaScript application code
+- Bundled Python module sources
+- Package resources
+- Hybrid runtime configuration
+- Third-party notices
+
+The browser executes supported Python operations
+using the bundled runtime.
+
+A persistent Python application execution server
+is not required for supported frontend functionality.
+
+Deploy the complete generated output directory.
+
+Bundle size and initialization time depend on
+application dependencies and target devices.
 
 ## Backend Services
 
@@ -132,4 +166,11 @@ The following have been successfully tested locally:
 - Standalone package installation
 - Production builds from installed packages
 
-Actual cloud-hosting deployment remains to be verified.
+The official StreamX website has been deployed
+using a StreamX-generated static application on Vercel.
+
+See [Official Website](https://streamx-official.vercel.app).
+
+Hybrid production builds have been tested locally.
+Cloud deployment of hybrid applications requires
+additional verification.

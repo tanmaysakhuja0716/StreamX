@@ -3,7 +3,11 @@
 StreamX uses Python AST transformations and Transcrypt
 to compile supported Python application logic into JavaScript.
 
-StreamX is not a complete CPython runtime.
+The hybrid runtime extends compatibility through
+Brython for selected Python modules and compatible
+third-party packages.
+
+StreamX does not provide complete CPython compatibility.
 
 ## Python Language Features
 
@@ -61,28 +65,61 @@ or bridges for the following libraries:
 These are supported subsets, not complete native
 Python library implementations.
 
-## Planned Libraries
+## Hybrid Python Libraries
 
-The current library registry identifies these as
-planned but not implemented:
+StreamX can execute selected Python libraries through
+its hybrid Transcrypt and Brython architecture.
 
-- time
-- collections
-- itertools
-- functools
-- decimal
-- fractions
-- uuid
-- base64
-- sympy
-- matplotlib
-- plotly
-- scipy
-- PIL
-- bs4
-- sklearn
+| Library | Tested functionality |
+|---|---|
+| decimal | Decimal arithmetic and precision |
+| fractions | Fraction calculations |
+| heapq | Heap operations |
+| textwrap | Text formatting |
+| humanize | Human-readable formatting |
+| roman | Roman numeral conversion |
+| webcolors | Color conversion |
+| inflection | Ordinal formatting |
+| stringcase | String case conversion |
+| slugify | URL slug generation |
+| more_itertools | Selected iterable operations |
+| bs4 | HTML parsing |
+| soupsieve | CSS selector matching |
+| phonenumbers | Selected phone number operations |
 
-Planned status does not imply a release commitment.
+Support depends on the operation, package version
+and browser runtime compatibility.
+
+## Automatic Package Discovery
+
+StreamX can discover compatible installed Python
+distributions during compilation.
+
+The package bundler supports selected scenarios involving:
+
+- Pure-Python source packages
+- Single-file Python modules
+- Package submodules
+- Dependency resolution
+- Selected package resources
+- Selected dynamic imports
+- Third-party license collection
+
+Applications can import compatible packages using
+standard Python import syntax.
+
+See [Hybrid Runtime](HYBRID_RUNTIME.md).
+
+## Additional Libraries
+
+Libraries outside the tested compatibility list may
+work through automatic package discovery.
+
+Compatibility is evaluated during compilation and
+runtime and cannot be guaranteed for every package.
+
+Native extensions require separate browser-compatible
+implementations or backend execution.
 
 ## Backend-Required Libraries
 
@@ -127,8 +164,12 @@ browser execution environment.
 Installing an arbitrary Python package with pip does
 not automatically make it compatible with StreamX.
 
-Libraries must have compatible compilation behavior
-or an explicitly implemented browser bridge.
+Compatible packages may execute through automatic
+hybrid packaging without a dedicated JavaScript
+implementation.
+
+Packages requiring unsupported runtime functionality
+may fail during compilation or execution.
 
 ## Compilation Limitations
 
