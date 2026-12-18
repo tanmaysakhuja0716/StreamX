@@ -1,3 +1,5 @@
+import { classifyStreamXError } from './friendly_errors.js';
+import { debug } from '../debug_config.js';
 import { reportError, normalizeError } from './diagnostics.js';
 
 export function renderRuntimeError(error) {
@@ -51,6 +53,36 @@ export function renderRuntimeError(error) {
 
     message.style.marginTop = "8px";
     message.style.whiteSpace = "pre-wrap";
+
+    const friendly = classifyStreamXError(error, normalized);
+
+    if (friendly) {
+        heading.textContent = friendly.title;
+        message.textContent = friendly.message;
+
+        const code = document.createElement("div");
+
+        code.textContent = "Error code: " + friendly.code;
+
+        Object.assign(code.style, {
+            marginTop: "12px",
+            fontSize: "12px",
+            opacity: "0.8",
+            fontFamily: "monospace"
+        });
+
+        wrapper.setAttribute("role", "alert");
+        wrapper.append(heading, message, code);
+
+        if (debug) {
+            console.error(
+                "[StreamX " + friendly.code + "]",
+                error
+            );
+        }
+
+        return wrapper;
+    }
 
     wrapper.append(heading, message);
 

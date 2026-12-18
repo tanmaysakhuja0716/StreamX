@@ -1,3 +1,4 @@
+import { debug } from '../debug_config.js';
 let initialization = null;
 
 function loadScript(url) {
@@ -76,7 +77,7 @@ async function initialize(entry) {
         ),
         "except Exception as error:",
         "    window.__streamx_bridge_error = type(error).__name__ + ': ' + str(error)",
-        "    raise"
+        debug ? "    raise" : "    pass"
     ].join("\n");
 
     script.textContent = wrappedSource;
@@ -119,7 +120,7 @@ async function initialize(entry) {
         initialization_ms: performance.now() - started
     };
 
-    console.info(
+    if (debug) console.info(
         "StreamX Hybrid Runtime Ready",
         globalThis.__streamx_hybrid
     );

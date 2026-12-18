@@ -83,7 +83,7 @@ const finalizer =
                     object_id: id
                 });
             } catch (error) {
-                console.warn(error);
+                if (globalThis.__streamx_debug) console.warn(error);
             }
         })
         : null;

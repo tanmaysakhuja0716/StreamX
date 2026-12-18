@@ -124,14 +124,17 @@ def get_library_error(name):
 
     if info.status == "planned":
         return (
-            f"StreamX Library Pending: '{name}' is "
-            "planned but not currently implemented."
+            f"StreamX Library Pending: '{name}' is planned "
+            "but not currently supported in this version "
+            "of StreamX. Try a compatible alternative "
+            "or use a backend service. Error code: SX-301"
         )
 
     return (
-        f"StreamX Unsupported Library: '{name}' is "
-        "not currently supported by the browser runtime. "
-        "Consider using it through your backend."
+        f"StreamX Unsupported Library: '{name}' could not "
+        "be resolved by this version of StreamX. "
+        "Check that the package is installed and compatible "
+        "with browser execution. Error code: SX-302"
     )
 
 

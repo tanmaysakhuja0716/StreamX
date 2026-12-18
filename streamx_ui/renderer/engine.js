@@ -247,7 +247,9 @@ globalThis.__streamx_adapter = createStreamlitAdapter(
                 if (!compiledApp) {
     const importStart = performance.now();
 
-    await initializeHybrid(entry);
+    if (entry !== './compile_error.js') {
+        await initializeHybrid(entry);
+    }
 
     compiledApp = await import(entry);
 
@@ -292,7 +294,7 @@ try {
                     error?.streamxControl !== 'stop' &&
                     error?.streamxControl !== 'rerun'
                 ) {
-                    console.error(error);
+                    if (debug && error?.streamxTitle) console.error(error);
 
                     buffer.append(renderRuntimeError(error));
                 }

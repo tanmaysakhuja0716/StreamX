@@ -26,6 +26,18 @@ def installed_projects():
     return result
 
 
+def check_native_extensions(dist, project):
+    native_suffixes = {".so", ".dll", ".pyd", ".dylib"}
+
+    if any(
+        item.suffix.lower() in native_suffixes
+        for item in dist.files or ()
+    ):
+        raise ValueError(
+            f"Native extension unsupported in browser: {project}"
+        )
+
+
 def bundle_packages(names):
     vfs, versions, notices = {}, {}, {}
     names = resolve_dependencies(names)
@@ -35,9 +47,7 @@ def bundle_packages(names):
             dist = distribution(project)
         except PackageNotFoundError:
             raise ValueError(f"Install {project} with python -m pip install {project}") from None
-        if any(f.suffix.lower() in {".so", ".dll", ".pyd", ".dylib"}
-               for f in dist.files or ()):
-            raise ValueError(f"Native extension unsupported in browser: {project}")
+
         versions[name] = dist.version
         files = {
             Path(dist.locate_file(f)).resolve()
@@ -139,7 +149,10 @@ def resolve_dependencies(names):
 
         seen.add(norm(project))
 
-        for raw in distribution(project).requires or ():
+        dist = distribution(project)
+        check_native_extensions(dist, project)
+
+        for raw in dist.requires or ():
             req = Requirement(raw)
 
             if req.marker and not req.marker.evaluate({"extra": ""}):
@@ -149,6 +162,7 @@ def resolve_dependencies(names):
                 raise ValueError(f"Review dependency: {raw}")
 
             dep = distribution(req.name)
+            check_native_extensions(dep, req.name)
 
             if not req.specifier.contains(dep.version, prereleases=True):
                 raise ValueError(

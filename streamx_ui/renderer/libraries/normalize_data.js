@@ -1,5 +1,21 @@
+function normalizeHybridObject(value) {
+    const handle = globalThis.streamx_encode(value);
+
+    const response = globalThis.streamx_request({
+        operation: "protocol",
+        action: "str",
+        object_id: handle.__streamx_object__
+    });
+
+    return response.result;
+}
+
 export function normalizeLibraryData(value) {
     if (!value || typeof value !== "object") {
+        return value;
+    }
+
+    if (globalThis.streamx_is_remote?.(value)) {
         return value;
     }
 
@@ -33,6 +49,12 @@ export function normalizeLibraryArguments(method, args) {
     if (!supported.has(method)) return args;
 
     return args.map(value => {
+        if (globalThis.streamx_is_remote?.(value)) {
+            return method === "write"
+                ? normalizeHybridObject(value)
+                : value;
+        }
+
         if (value && typeof value === "object" &&
             !Array.isArray(value) &&
             Object.hasOwn(value, "data") &&
