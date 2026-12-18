@@ -1,3 +1,12 @@
+import { duration, parseLinks, readers } from "./http_features.js";
+import {
+    responseHeaders,
+    responseOK,
+    isRedirect,
+    isPermanentRedirect,
+    raiseHTTPStatus
+} from "./http_response.js";
+
 import { validateNetworkURL } from "./security.js";
 import { createStreamingResponse } from "./http_stream.js";
 
@@ -80,19 +89,25 @@ export function createRequests() {
             { __module__: "requests.exceptions" }
         );
 
+        const base = exceptions.RequestException;
+        const define = (name, parents = [base]) => {
+            exceptions[name] = createClass(name, parents, {
+                __module__: "requests.exceptions"
+            });
+        };
         for (const name of [
-            "Timeout",
-            "ConnectionError",
-            "HTTPError",
-            "JSONDecodeError",
-            "InvalidURL"
-        ]) {
-            exceptions[name] = createClass(
-                name,
-                [exceptions.RequestException],
-                { __module__: "requests.exceptions" }
-            );
-        }
+            "Timeout", "ConnectionError", "HTTPError", "InvalidJSONError",
+            "InvalidURL", "InvalidHeader", "InvalidSchema", "MissingSchema",
+            "URLRequired", "TooManyRedirects", "StreamConsumedError",
+            "ChunkedEncodingError", "ContentDecodingError", "RetryError",
+            "UnrewindableBodyError", "ResponseTooLarge"
+        ]) define(name);
+        define("JSONDecodeError", [exceptions.InvalidJSONError]);
+        define("ReadTimeout", [exceptions.Timeout]);
+        define("ConnectTimeout", [exceptions.ConnectionError, exceptions.Timeout]);
+        for (const name of ["ProxyError", "SSLError"]) define(name, [exceptions.ConnectionError]);
+        define("InvalidProxyURL", [exceptions.InvalidURL]);
+        Object.assign(api, exceptions);
     }
 
     function makeError(type, message) {
@@ -106,6 +121,9 @@ export function createRequests() {
         const error = ExceptionClass(message);
 
         error.message = message;
+        Object.defineProperty(error, "request", {value: null,
+            writable: true, configurable: true, enumerable: false});
+        error.response = null;
 
         return error;
     }
@@ -180,7 +198,7 @@ export function createRequests() {
         return "Basic " + btoa(binary);
     }
 
-    async function requestOnce(method, url, options = {}) {
+    function buildFetchConfig(method, url, options = {}) {
 
         method = String(method).toUpperCase();
 
@@ -202,6 +220,16 @@ export function createRequests() {
             );
         }
 
+        if (url == null || url === "") throw makeError("URLRequired", "A URL is required");
+        if (typeof url === "string" && /^[a-z][a-z0-9+.-]*:/i.test(url.trim()) &&
+            !/^https?:/i.test(url.trim())) {
+            throw makeError("InvalidSchema", "StreamX HTTP requires an HTTP or HTTPS URL");
+        }
+        for (const name of ["proxies", "cert", "cookies", "verify"]) {
+            if (options[name] != null && !(name === "verify" && options[name] === true)) {
+                throw makeError("RequestException", "Browser transport cannot apply " + name);
+            }
+        }
         const headers = new Headers();
 
         for (const [key, value] of Object.entries(options.headers || {})) {
@@ -210,10 +238,11 @@ export function createRequests() {
             if (value == null) continue;
 
             try {
+                if (/[\r\n]/.test(String(value))) throw new Error("Bad header");
                 headers.set(key, String(value));
             } catch {
                 throw makeError(
-                    "RequestException",
+                    "InvalidHeader",
                     "Invalid HTTP request header"
                 );
             }
@@ -388,7 +417,17 @@ export function createRequests() {
                         "application/json"
                     );
                 }
-                config.body = JSON.stringify(options.json);
+                try {
+                    config.body = JSON.stringify(options.json, (key, value) => {
+                        if (typeof value === "number" && !Number.isFinite(value)) {
+                            throw new Error("Non-finite number");
+                        }
+                        return value;
+                    });
+                    if (config.body === undefined) throw new Error("No JSON value");
+                } catch {
+                    throw makeError("InvalidJSONError", "Request body is not valid JSON");
+                }
 
             } else if (options.data !== undefined) {
 
@@ -421,6 +460,12 @@ export function createRequests() {
                 }
             }
         }
+
+        return {target, config, controller};
+    }
+
+    async function requestOnce(method, url, options = {}) {
+        const {target, config, controller} = buildFetchConfig(method, url, options);
 
         const timeout = options.timeout === undefined
             ? 30
@@ -465,6 +510,25 @@ export function createRequests() {
             reason: null
         };
 
+        // Capture the original outgoing request before redirects. Never add it to logs.
+        const prepared = options._streamx_prepared ?? api.PreparedRequest();
+        if (!options._streamx_prepared) {
+            prepared.method = config.method;
+            prepared.url = target.href;
+            prepared.headers = editableHeaders(config.headers);
+            prepared.body = config.body instanceof URLSearchParams
+                ? config.body.toString() : config.body ?? null;
+            const selected = normalizeResponseHooks(options.hooks);
+            prepared.hooks = convertJSON({response: selected.length ? selected :
+                normalizeResponseHooks(options._streamx_session_hooks)});
+            readyRequests.set(prepared, target.origin);
+        }
+        function fail(name, message) {
+            const error = makeError(name, message);
+            error.request = prepared;
+            return error;
+        }
+        let receivedHeaders = false;
         activeRequests.set(controller, record);
         requestStats.started++;
 
@@ -489,7 +553,14 @@ export function createRequests() {
 
         try {
 
+            const sent = performance.now();
             const response = await fetch(target.href, config);
+            receivedHeaders = true;
+            const elapsed = performance.now() - sent;
+            const metadata = {
+                elapsed: duration(elapsed),
+                links: convertJSON(parseLinks(response.headers.get("link")))
+            };
 
             if (options.stream === true) {
 
@@ -500,7 +571,10 @@ export function createRequests() {
 
                         reason: () => record.reason,
 
-                        error: makeError,
+                        error: fail,
+                        maxResponseBytes,
+                        metadata,
+                        elapsed,
 
                         abort() {
                             if (!controller.signal.aborted) {
@@ -529,6 +603,8 @@ export function createRequests() {
                     }
                 );
 
+                Object.defineProperty(result, "request", {value: prepared,
+                    configurable: true, writable: true, enumerable: false});
                 streaming = true;
 
                 return result;
@@ -592,7 +668,7 @@ export function createRequests() {
                 response.headers.get("content-type") || "";
 
             const charset = contentType.match(
-                /charset\\s*=\\s*["']?([^;"'\\s]+)/i
+                /(?:^|;)\s*charset\s*=\s*["']?([^;"'\s]+)/i
             )?.[1];
 
             let encoding = charset || "utf-8";
@@ -617,16 +693,17 @@ export function createRequests() {
 
             requestStats.completed++;
 
-            return {
+            const result = {
+                ...metadata,
                 status_code: response.status,
 
                 elapsed_ms:
                     performance.now() - record.startedAt,
-                ok: response.ok,
+                ok: responseOK(response),
                 encoding,
                 redirected: response.redirected,
-                is_redirect: [301, 302, 303, 307, 308]
-                    .includes(response.status),
+                is_redirect: isRedirect(response),
+                is_permanent_redirect: isPermanentRedirect(response),
                 opaque_redirect:
                     response.type === "opaqueredirect",
 
@@ -658,7 +735,7 @@ export function createRequests() {
                 },
                 url: response.url,
                 reason: response.statusText,
-                headers: Object.fromEntries(response.headers.entries()),
+                headers: responseHeaders(response.headers),
 
                 get_header(name, fallback = null) {
                     return response.headers.get(
@@ -672,26 +749,21 @@ export function createRequests() {
                     try {
                         return convertJSON(JSON.parse(this.text));
                     } catch {
-                        throw makeError(
-                            "JSONDecodeError",
-                            "Response contains invalid JSON"
-                        );
+                        const error = fail("JSONDecodeError", "Response contains invalid JSON");
+                        error.response = this;
+                        throw error;
                     }
                 },
 
                 raise_for_status() {
-                    if (!response.ok) {
-                        const error = makeError(
-                            "HTTPError",
-                            `HTTP ${response.status}: ${response.statusText}`
-                        );
-
-                        error.response = this;
-
-                        throw error;
-                    }
-                }
+                return raiseHTTPStatus(response, this, makeError);
+            }
             };
+            Object.defineProperty(result, "request", {value: prepared,
+                configurable: true, writable: true, enumerable: false});
+            Object.assign(result, readers(async function* () { yield content; },
+                () => result.encoding, fail));
+            return result;
 
         } catch (error) {
 
@@ -707,8 +779,8 @@ export function createRequests() {
             if (record.reason === "response_limit") {
                 requestStats.failed++;
 
-                throw makeError(
-                    "RequestException",
+                throw fail(
+                    "ResponseTooLarge",
                     "Maximum response size exceeded"
                 );
             }
@@ -716,7 +788,7 @@ export function createRequests() {
             if (record.reason === "session_closed") {
                 requestStats.cancelled++;
 
-                throw makeError(
+                throw fail(
                     "RequestException",
                     "HTTP session was closed"
                 );
@@ -725,15 +797,15 @@ export function createRequests() {
             if (controller.signal.aborted) {
                 requestStats.timed_out++;
 
-                throw makeError(
-                    "Timeout",
+                throw fail(
+                    receivedHeaders ? "ReadTimeout" : "Timeout",
                     "HTTP request timed out"
                 );
             }
 
             requestStats.failed++;
 
-            throw makeError(
+            throw fail(
                 "ConnectionError",
                 error.message || "HTTP connection failed"
             );
@@ -747,7 +819,84 @@ export function createRequests() {
     }
 
 
+    function normalizeResponseHooks(hooks) {
+        if (hooks == null) return [];
+
+        if (typeof hooks !== "object" || Array.isArray(hooks)) {
+            throw makeError(
+                "RequestException",
+                "Hooks must be a mapping"
+            );
+        }
+
+        for (const key of Object.keys(hooks)) {
+            if (key.startsWith("__")) continue;
+
+            if (key !== "response") {
+                throw makeError(
+                    "RequestException",
+                    "Unsupported hook: " + key
+                );
+            }
+        }
+
+        const value = hooks.response;
+
+        if (value == null) return [];
+
+        const callbacks = Array.isArray(value)
+            ? [...value]
+            : [value];
+
+        for (const callback of callbacks) {
+            if (typeof callback !== "function") {
+                throw makeError(
+                    "RequestException",
+                    "Response hooks must be callable"
+                );
+            }
+        }
+
+        return callbacks;
+    }
+
     async function request(method, url, options = {}) {
+
+        const requestHooks =
+            normalizeResponseHooks(options.hooks);
+
+        const responseHooks = requestHooks.length
+            ? requestHooks
+            : normalizeResponseHooks(options._streamx_session_hooks);
+
+        async function dispatchResponseHooks(response) {
+            // Metadata is attached before dispatch, including on streaming responses.
+            let current = response;
+
+            try {
+                for (const callback of responseHooks) {
+                    checkGeneration();
+
+                    const replacement = await callback(current);
+
+                    checkGeneration();
+
+                    if (replacement !== undefined &&
+                        replacement !== null) {
+                        current = replacement;
+                    }
+                }
+
+                return current;
+
+            } catch (error) {
+                if (options.stream === true) {
+                    response.close();
+                }
+
+                throw error;
+            }
+        }
 
         const retries = options.retries ?? 0;
         const backoff = options.backoff ?? 0.5;
@@ -848,7 +997,7 @@ export function createRequests() {
                     retryNetworkErrors &&
                     canRetry &&
                     attempt < retries &&
-                    ["ConnectionError", "Timeout"]
+                    ["ConnectionError", "Timeout", "ReadTimeout"]
                         .includes(errorName)
                 ) {
                     await waitForRetry(
@@ -871,7 +1020,7 @@ export function createRequests() {
                 attempt >= retries ||
                 !retryStatuses.includes(response.status_code)
             ) {
-                return response;
+                return dispatchResponseHooks(response);
             }
 
             let delay = Math.min(
@@ -893,7 +1042,7 @@ export function createRequests() {
                     : (Date.parse(retryAfter) - Date.now()) / 1000;
 
                 if (Number.isFinite(requestedDelay)) {
-                    if (requestedDelay > 30) return response;
+                    if (requestedDelay > 30) return dispatchResponseHooks(response);
 
                     delay = Math.max(delay, requestedDelay);
                 }
@@ -928,6 +1077,15 @@ export function createRequests() {
     }
 
     api.py_get = api.get;
+    api.codes = convertJSON({
+        ok: 200, created: 201, accepted: 202, no_content: 204,
+        moved_permanently: 301, found: 302, not_modified: 304,
+        temporary_redirect: 307, permanent_redirect: 308, bad_request: 400,
+        unauthorized: 401, forbidden: 403, not_found: 404, conflict: 409,
+        unprocessable_entity: 422, too_many_requests: 429, server_error: 500,
+        internal_server_error: 500, bad_gateway: 502, service_unavailable: 503,
+        gateway_timeout: 504
+    });
 
     api.request = (method, url, ...args) =>
         request(method, url, normalize(args));
@@ -968,16 +1126,125 @@ export function createRequests() {
     }
 
 
+    // The transport remains private. Only prepared values are exposed to Python.
+    const readyRequests = new WeakMap();
+    const requestFields = [
+        "method", "url", "headers", "files", "data", "params", "auth",
+        "cookies", "hooks", "json"
+    ];
+
+    function requestFieldsFrom(args, fields) {
+        const values = [...args];
+        const last = values.at(-1);
+        const kw = last && typeof last === "object" && Object.hasOwn(last, "__kwargtrans__")
+            ? values.pop() : {};
+        if (values.length > fields.length) {
+            throw makeError("RequestException", "Too many request arguments");
+        }
+        const obj = {};
+        values.forEach((value, i) => { obj[fields[i]] = value; });
+        for (const [key, value] of Object.entries(kw)) {
+            if (key === "__kwargtrans__" || (key === "constructor" && value === Object)) continue;
+            if (!fields.includes(key) || Object.hasOwn(obj, key)) {
+                throw makeError("RequestException", "Unexpected or duplicate option: " + key);
+            }
+            obj[key] = value;
+        }
+        return obj;
+    }
+
+    function editableHeaders(source) {
+        const values = Object.assign(Object.create(null), Object.fromEntries(source));
+        const lower = k => typeof k === "string" ? k.toLowerCase() : k;
+        const lookup = (k, fallback = null) => values[lower(k)] ?? fallback;
+        const put = (k, v) => {
+            if (v == null) delete values[lower(k)];
+            else values[lower(k)] = String(v);
+            return true;
+        };
+        return new Proxy(values, {
+            get(obj, key) {
+                if (key === "py_get" || key === "get") return lookup;
+                if (key === "__getitem__") return k => obj[lower(k)];
+                if (key === "__setitem__") return put;
+                if (key === "update" || key === "py_update") {
+                    return items => mappingEntries(items).forEach(([k,v]) => put(k,v));
+                }
+                return obj[lower(key)];
+            },
+            set: (_, key, value) => put(key, value),
+            has: (obj, key) => Object.hasOwn(obj, lower(key)),
+            deleteProperty: (obj, key) => Reflect.deleteProperty(obj, lower(key))
+        });
+    }
+
+    function fillPrepared(out, spec, merge) {
+        if (!spec || typeof spec.method !== "string" || !spec.method || !spec.url) {
+            throw makeError("RequestException", "A method and URL are required");
+        }
+        if (spec.cookies != null) {
+            throw makeError("RequestException", "Use browser-managed cookies and credentials");
+        }
+        const {method, url, headers, files, data, params, auth, hooks, json} = spec;
+        const opts = {headers, files, data: data ?? undefined, params, auth, hooks};
+        if (data == null && json != null) opts.json = json;
+        if (params != null && typeof params === "string" && merge) {
+            opts.params = [...new URLSearchParams(params)];
+        }
+        const options = merge ? merge(opts) : opts;
+        if (/^(GET|HEAD)$/i.test(method) && (data != null || files != null || opts.json !== undefined)) {
+            throw makeError("RequestException", "Browser GET and HEAD requests cannot have a body");
+        }
+        const {target, config} = buildFetchConfig(method, url, options);
+        const callbacks = normalizeResponseHooks(options.hooks);
+        const effective = callbacks.length ? callbacks :
+            normalizeResponseHooks(options._streamx_session_hooks);
+        out.method = config.method;
+        out.url = target.href;
+        out.headers = editableHeaders(config.headers);
+        out.body = config.body instanceof URLSearchParams
+            ? config.body.toString() : config.body ?? null;
+        out.hooks = convertJSON({response: effective});
+        readyRequests.set(out, target.origin);
+        return out;
+    }
+
+    api.PreparedRequest = function PreparedRequest() {
+        const out = {
+            method: null, url: null, headers: editableHeaders(new Headers()),
+            body: null, hooks: convertJSON({response: []}),
+            prepare(...args) {
+                fillPrepared(out, requestFieldsFrom(args, requestFields));
+            },
+            get path_url() {
+                const url = validateNetworkURL(out.url, "http");
+                return url.pathname + url.search;
+            }
+        };
+        return out;
+    };
+
+    api.Request = function Request(...args) {
+        const spec = {
+            headers: convertJSON({}), hooks: convertJSON({response: []}),
+            ...requestFieldsFrom(args, requestFields)
+        };
+        spec.prepare = () => fillPrepared(api.PreparedRequest(), spec);
+        return spec;
+    };
+
     function Session() {
         let closed = false;
         const owner = Symbol("HTTP session");
 
         const session = {
+            hooks: convertJSON({response: []}),
             headers: convertJSON({}),
             params: convertJSON({}),
             auth: null,
             bearer_token: null,
             timeout: 30,
+            stream: false,
             retries: 0,
             retry_network_errors: false,
             backoff: 0.5,
@@ -996,7 +1263,10 @@ export function createRequests() {
                 );
             }
 
-            const options = normalize(args);
+            return request(method, url, sessionOptions(normalize(args)));
+        }
+
+        function sessionOptions(options) {
 
             const headers = Object.create(null);
 
@@ -1018,14 +1288,16 @@ export function createRequests() {
                 }
             }
 
-            return request(method, url, {
+            return {
                 ...options,
                 _streamx_owner: owner,
+                _streamx_session_hooks: session.hooks,
+                stream: options.stream ?? session.stream,
                 _streamx_is_closed: () => closed,
 
                 bearer_token:
                     options.bearer_token === undefined
-                        ? session.bearer_token
+                        ? (options.auth != null ? null : session.bearer_token)
                         : options.bearer_token,
 
                 retries:
@@ -1058,15 +1330,16 @@ export function createRequests() {
                 headers,
                 params: mergeMapping(
                     session.params,
-                    options.params
+                    typeof options.params === "string"
+                        ? [...new URLSearchParams(options.params)] : options.params
                 ),
                 auth: options.auth === undefined
-                    ? session.auth
+                    ? (options.bearer_token != null ? null : session.auth)
                     : options.auth,
                 timeout: options.timeout === undefined
                     ? session.timeout
                     : options.timeout
-            });
+            };
         }
 
         for (const method of [
@@ -1076,6 +1349,48 @@ export function createRequests() {
             session[method] = (url, ...args) =>
                 sessionRequest(method, url, args);
         }
+
+        session.prepare_request = spec => {
+            if (closed) throw makeError("RequestException", "HTTP session is closed");
+            return fillPrepared(api.PreparedRequest(), spec, sessionOptions);
+        };
+
+        session.send = async (prepared, ...args) => {
+            if (closed) throw makeError("RequestException", "HTTP session is closed");
+            if (!readyRequests.has(prepared)) {
+                throw makeError("RequestException", "Expected a prepared request");
+            }
+            const allowed = ["timeout", "stream", "allow_redirects", "credentials",
+                "max_response_bytes", "retries", "retry_network_errors", "backoff"];
+            const overrides = normalize(args);
+            if (overrides.constructor === Object) delete overrides.constructor;
+            for (const key of Object.keys(overrides)) {
+                if (!allowed.includes(key)) {
+                    throw makeError("RequestException", "Unsupported send option: " + key);
+                }
+            }
+            const target = validateNetworkURL(prepared.url, "http");
+            if (target.origin !== readyRequests.get(prepared)) {
+                throw makeError("InvalidURL", "Prepare a new request before changing the origin");
+            }
+            if (/^(GET|HEAD)$/i.test(prepared.method) && prepared.body != null) {
+                throw makeError("RequestException", "Browser GET and HEAD requests cannot have a body");
+            }
+            // Use the edited request as-is. Do not reapply session auth or params.
+            const options = {
+                _streamx_owner: owner, _streamx_is_closed: () => closed,
+                timeout: session.timeout, retries: session.retries, backoff: session.backoff,
+                retry_network_errors: session.retry_network_errors,
+                max_response_bytes: session.max_response_bytes,
+                credentials: session.credentials, allow_redirects: session.allow_redirects,
+                stream: session.stream,
+                ...overrides,
+                headers: Object.fromEntries(Object.entries(prepared.headers)),
+                data: prepared.body ?? undefined, hooks: prepared.hooks,
+                _streamx_prepared: prepared
+            };
+            return request(prepared.method, target.href, options);
+        };
 
         session.py_get = session.get;
 
@@ -1100,6 +1415,14 @@ export function createRequests() {
     }
 
     api.Session = Session;
+    api.auth = {
+        HTTPBasicAuth(username, password) {
+            if (typeof username !== "string" || typeof password !== "string") {
+                throw makeError("RequestException", "Basic authentication needs two strings");
+            }
+            return [username, password];
+        }
+    };
 
     api.cancelObsoleteRequests = cancelObsoleteRequests;
     api.getRequestStats = getRequestStats;

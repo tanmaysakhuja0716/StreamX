@@ -127,3 +127,78 @@ def test_http_timeout(page):
 def test_http_streaming(page):
     click(page, "Test Streaming")
     visible(page, "Streaming Passed")
+
+
+def test_prepared_get(page):
+    click(page, "Test Prepared GET")
+    visible(page, "Prepared path /search?name=Tanmay")
+    visible(page, "Prepared GET Tanmay")
+
+
+def test_prepared_post(page):
+    click(page, "Test Prepared POST")
+    visible(page, "Prepared POST After")
+    visible(page, "Sent method POST")
+
+
+def test_prepared_auth_and_hooks(page):
+    click(page, "Test Prepared Auth")
+    visible(page, "Direct 401")
+    visible(page, "Session 200")
+    visible(page, "Hook passed")
+    visible(page, "Edited 401")
+
+
+def test_sx_http_metadata(page):
+    click(page, "HTTP metadata")
+    visible(page, "Metadata passed")
+
+
+def test_sx_http_status(page):
+    click(page, "HTTP status")
+    visible(page, "Status passed")
+
+
+def test_sx_http_session_auth(page):
+    click(page, "HTTP session auth")
+    visible(page, "Auth override passed")
+
+
+def test_sx_http_session_stream(page):
+    click(page, "HTTP session stream")
+    visible(page, "Unicode stream passed")
+
+
+def test_sx_http_charset(page):
+    click(page, "HTTP charset")
+    visible(page, "Charset passed")
+
+
+def test_sx_http_binary(page):
+    click(page, "HTTP binary")
+    visible(page, "Binary passed")
+
+
+def test_sx_http_size_limit(page):
+    click(page, "HTTP size limit")
+    visible(page, "Size limit passed")
+
+
+def test_sx_http_invalid_json(page):
+    click(page, "HTTP invalid JSON")
+    visible(page, "JSON hierarchy passed")
+
+
+def test_sx_http_validation(page):
+    click(page, "HTTP validation")
+    visible(page, "Validation passed")
+
+
+def test_sx_http_reuse(page):
+    click(page, "HTTP reuse")
+    visible(page, "Reuse guard passed")
+
+
+def test_sx_http_hooks(page):
+    click(page, "HTTP hooks")
+    visible(page, "Hook metadata passed")

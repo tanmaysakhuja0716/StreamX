@@ -2,6 +2,44 @@
 
 All notable changes to StreamX are documented here.
 
+## 0.3.0
+
+### HTTP and Requests
+
+- Expanded browser-compatible Requests functionality.
+- Added Request and PreparedRequest support.
+- Added Session.prepare_request() and Session.send().
+- Added response hooks and callback chaining.
+- Improved HTTP status and redirect handling.
+- Added case-insensitive response header lookup.
+- Added response elapsed time, links and request metadata.
+- Expanded HTTP exception hierarchy.
+- Improved authentication and Session configuration.
+- Improved streaming, binary downloads and Unicode decoding.
+- Added streaming response size enforcement.
+
+### Error Handling
+
+- Added centralized friendly runtime diagnostics.
+- Added standardized error codes.
+- Improved debug-mode integration.
+- Improved dependency conflict messages.
+- Prioritized native extension detection.
+- Preserved browser and backend restrictions.
+
+### Bug Fixes
+
+- Fixed rendering of hybrid Python objects.
+- Fixed Fraction and Decimal display handling.
+- Improved hybrid initialization error reporting.
+- Fixed HTTP charset detection.
+- Improved Python exception presentation.
+
+### Testing
+
+- 27 HTTP regression tests passed.
+- 128 automated regression tests passed.
+
 ## 0.2.0
 
 ### Hybrid Python Runtime

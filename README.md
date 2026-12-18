@@ -73,7 +73,7 @@ business logic should remain on trusted backend servers.
 
 ## Hybrid Python Runtime
 
-StreamX v0.2.0 introduces a hybrid execution
+StreamX v0.3.0 includes a hybrid execution
 architecture combining Transcrypt and Brython.
 
 - Conditional Python runtime initialization
@@ -91,6 +91,25 @@ Package and language compatibility remains partial.
 
 See [Hybrid Runtime Documentation](docs/HYBRID_RUNTIME.md)
 for examples, architecture and limitations.
+
+## What's New in v0.3.0
+
+- Expanded browser-compatible Requests API
+- Request and PreparedRequest support
+- Session authentication and configuration improvements
+- Response hooks and HTTP status handling
+- Case-insensitive response header lookup
+- Streaming and binary response improvements
+- Extended HTTP exception handling
+- Friendly runtime diagnostics and error codes
+- Improved hybrid Python object rendering
+- Improved native dependency detection
+- 128 automated regression tests passed
+
+Browser networking restrictions and Python compatibility
+limitations continue to apply.
+
+See the [Changelog](CHANGELOG.md) for details.
 
 ## Key Features
 
@@ -128,7 +147,7 @@ streamx --version
 ### Alternative: Install from GitHub
 
 ```bash
-pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.2.0/streamx_ui-0.2.0-py3-none-any.whl
+pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.3.0/streamx_ui-0.3.0-py3-none-any.whl
 ```
 
 - [PyPI Package](https://pypi.org/project/streamx-ui/)
@@ -285,7 +304,7 @@ StreamX/
 ## Testing and Stability
 
 The current development version has successfully completed
-114 automated regression tests.
+128 automated regression tests.
 
 Testing covers compiler functionality, Python logic,
 widgets, runtime behavior, navigation, HTTP requests,
@@ -323,7 +342,7 @@ for backend authorization.
 
 ## Project Status
 
-Version: 0.2.0
+Version: 0.3.0
 
 - Core framework implemented
 - Local production deployment tested

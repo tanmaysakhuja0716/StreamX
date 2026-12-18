@@ -30,6 +30,32 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
 
+        if url.path == "/sx-basic":
+            valid = self.headers.get("Authorization") == "Basic ZGVtbzpwYXNz"
+            self.send_json(200 if valid else 401, {"ok": valid})
+            return
+
+        if url.path in ("/sx-lines", "/sx-charset", "/sx-bytes", "/sx-bad", "/sx-304"):
+            payload = {
+                "/sx-lines": "café\r\n\r\nStreamX🙂\nend".encode("utf-8"),
+                "/sx-charset": b"caf\xe9|one|two",
+                "/sx-bytes": bytes([255, 0, 65, 10, 66]),
+                "/sx-bad": b"{bad",
+                "/sx-304": b""
+            }[url.path]
+            self.send_response(304 if url.path == "/sx-304" else 200)
+            enc = "windows-1252" if url.path == "/sx-charset" else "utf-8"
+            self.send_header("Content-Type", "text/plain; charset=" + enc)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Expose-Headers", "Link")
+            self.send_header("Link", '</users?page=2>; rel="next"; title="A, B", </users?page=1>; rel="prev"')
+            if url.path != "/sx-304":
+                self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            if payload:
+                self.wfile.write(payload)
+            return
+
         if url.path == "/users":
             self.send_json(200, [
                 {"id": 1, "name": "A"},

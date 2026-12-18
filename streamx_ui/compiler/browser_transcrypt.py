@@ -291,7 +291,7 @@ class RequestsTransformer(ast.NodeTransformer):
         receiver = node.func.value
         method = node.func.attr
 
-        if method in self.METHODS:
+        if method in self.METHODS or method == "send":
             if (
                 ast.unparse(receiver) in self.http_sessions
                 or self.is_session_constructor(receiver)

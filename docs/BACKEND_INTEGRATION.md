@@ -164,3 +164,53 @@ resources already available on the user's device.
 
 Backend resource consumption still depends on API traffic,
 database operations and application-specific workloads.
+
+## Requests Compatibility in v0.3.0
+
+StreamX provides browser-compatible HTTP functionality
+through its JavaScript Requests adapter.
+
+### HTTP Features
+
+- GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS
+- Query parameters, JSON and form submissions
+- Multipart file uploads
+- Basic and bearer authentication
+- Session-level configuration
+- Response hooks
+- Request preparation and Session.send()
+- Configurable timeouts and retries
+- Response status validation
+- Case-insensitive response header lookup
+- Response timing and pagination links
+- Streaming, Unicode decoding and binary content
+- Configurable response size limits
+- Extended exception handling
+
+### Example
+
+    import streamx as st
+    import requests
+
+    session = requests.Session()
+    request = requests.Request(
+        "GET",
+        "https://api.example.com/users"
+    )
+    prepared = session.prepare_request(request)
+    response = session.send(prepared, timeout=10)
+    response.raise_for_status()
+    st.write(response.json())
+    session.close()
+
+### Browser Limitations
+
+HTTP communication remains subject to browser security
+policies, CORS, credential restrictions and HTTPS rules.
+
+Some native Requests functionality, including custom
+transport adapters, proxy configuration and certificate
+management, is unavailable.
+
+The StreamX Requests adapter provides a supported subset
+of the Python Requests API.

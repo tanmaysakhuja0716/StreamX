@@ -1,3 +1,12 @@
+import { charset, readers } from "./http_features.js";
+import {
+    responseHeaders,
+    responseOK,
+    isRedirect,
+    isPermanentRedirect,
+    raiseHTTPStatus
+} from "./http_response.js";
+
 export function createStreamingResponse(response, lifecycle) {
 
     const reader = response.body?.getReader();
@@ -54,222 +63,48 @@ export function createStreamingResponse(response, lifecycle) {
         cancelReader();
     }
 
-    async function* chunks(
-        chunk_size = 1024,
-        decode_unicode = false
-    ) {
-
+    async function* source() {
         if (consumed) {
-            throw lifecycle.error(
-                "RequestException",
-                "Response stream already consumed"
-            );
+            throw lifecycle.error("StreamConsumedError", "Response stream already consumed");
         }
-
         consumed = true;
-
-        if (chunk_size != null &&
-            (!Number.isInteger(chunk_size) || chunk_size <= 0)) {
-
-            close();
-
-            throw lifecycle.error(
-                "RequestException",
-                "Invalid chunk size"
-            );
-        }
-
-        const decoder = decode_unicode
-            ? new TextDecoder("utf-8")
-            : null;
-
+        let size = 0;
+        let tooLarge = false;
         try {
-
-            if (lifecycle.signal.aborted) {
-                throw new Error("Stream aborted");
-            }
-
-            if (closed) return;
-
-            if (reader) {
-
-                while (true) {
-
-                    const { done, value } = await reader.read();
-
-                    if (lifecycle.signal.aborted) {
-                        throw new Error("Stream aborted");
-                    }
-
-                    if (done) break;
-
-                    const size = chunk_size ?? value.length;
-
-                    for (let offset = 0;
-                         offset < value.length;
-                         offset += size) {
-
-                        if (lifecycle.signal.aborted) {
-                            throw new Error("Stream aborted");
-                        }
-
-                        const part = value.slice(
-                            offset,
-                            offset + size
-                        );
-
-                        const output = decoder
-                            ? decoder.decode(part, { stream: true })
-                            : part;
-
-                        if (output.length) yield output;
-                    }
+            while (reader && !closed) {
+                const {done, value} = await reader.read();
+                if (lifecycle.signal.aborted) throw new Error("HTTP stream aborted");
+                if (done) break;
+                size += value.byteLength;
+                if (lifecycle.maxResponseBytes != null && size > lifecycle.maxResponseBytes) {
+                    tooLarge = true;
+                    throw lifecycle.error("ResponseTooLarge", "Maximum response size exceeded");
                 }
+                yield value;
             }
-
-            if (decoder) {
-                const remaining = decoder.decode();
-
-                if (remaining) yield remaining;
-            }
-
-            finish("completed");
-
+            if (lifecycle.signal.aborted) throw new Error("HTTP stream aborted");
+            finish();
         } catch (error) {
-
             const reason = lifecycle.reason();
-
             if (reason === "lifecycle") {
-
-                finish("lifecycle");
-
-                throw Object.assign(
-                    new Error("Obsolete HTTP stream"),
-                    { streamxControl: "stop" }
-                );
+                throw Object.assign(new Error("Obsolete HTTP stream"), {streamxControl:"stop"});
             }
-
             if (reason === "session_closed") {
-                finish("cancelled");
-
-                throw lifecycle.error(
-                    "RequestException",
-                    "HTTP session was closed"
-                );
+                throw lifecycle.error("RequestException", "HTTP session was closed");
             }
-
             if (reason === "timeout") {
-
-                finish("timeout");
-
-                throw lifecycle.error(
-                    "Timeout",
-                    "HTTP stream timed out"
-                );
+                throw lifecycle.error("ReadTimeout", "HTTP stream timed out");
             }
-
-            finish("failed");
-            cancelReader();
-
-            throw lifecycle.error(
-                "ConnectionError",
-                error.message || "HTTP stream failed"
-            );
-
+            if (!closed) {
+                finish("failed");
+                cancelReader();
+            }
+            if (tooLarge) throw error;
+            throw lifecycle.error("ChunkedEncodingError", "The response stream was interrupted");
         } finally {
-
             if (!closed) close();
-
-            try {
-                reader?.releaseLock();
-            } catch {}
+            else releaseReader();
         }
-    }
-
-    async function* lines(
-        chunk_size = 1024,
-        decode_unicode = false
-    ) {
-
-        let pending = "";
-
-        for await (const chunk of chunks(chunk_size, true)) {
-
-            pending += chunk;
-
-            let index;
-
-            while ((index = pending.indexOf("\n")) !== -1) {
-
-                let line = pending.slice(0, index);
-
-                pending = pending.slice(index + 1);
-
-                if (line.endsWith("\r")) {
-                    line = line.slice(0, -1);
-                }
-
-                yield decode_unicode
-                    ? line
-                    : new TextEncoder().encode(line);
-            }
-        }
-
-        if (pending.length) {
-
-            yield decode_unicode
-                ? pending
-                : new TextEncoder().encode(pending);
-        }
-    }
-
-
-    function wrapIterator(iterator) {
-
-        return {
-            [Symbol.asyncIterator]() {
-                return iterator;
-            },
-
-            advance() {
-                return iterator.next();
-            },
-
-            async finish() {
-                try {
-                    await iterator.return();
-                } finally {
-                    if (!closed) close();
-                }
-            }
-        };
-    }
-
-    function normalize(args, defaultSize) {
-
-        const positional = [...args];
-
-        let kwargs = {};
-
-        const last = positional.at(-1);
-
-        if (last && typeof last === "object" &&
-            "__kwargtrans__" in last) {
-
-            kwargs = positional.pop();
-        }
-
-        return [
-            Object.hasOwn(kwargs, "chunk_size")
-                ? kwargs.chunk_size
-                : positional.length
-                    ? positional[0]
-                    : defaultSize,
-
-            kwargs.decode_unicode ??
-                positional[1] ??
-                false
-        ];
     }
 
     function unavailable() {
@@ -280,24 +115,24 @@ export function createStreamingResponse(response, lifecycle) {
         );
     }
 
-    return {
-
+    const result = {
+        ...lifecycle.metadata,
+        elapsed_ms: lifecycle.elapsed,
+        encoding: charset(response.headers),
         status_code: response.status,
-        ok: response.ok,
+        ok: responseOK(response),
+        redirected: response.redirected,
+        is_redirect: isRedirect(response),
+        is_permanent_redirect: isPermanentRedirect(response),
+        opaque_redirect: response.type === "opaqueredirect",
+
+        get_header(name, fallback = null) {
+            return response.headers.get(String(name)) ?? fallback;
+        },
         url: response.url,
         reason: response.statusText,
 
-        headers: Object.fromEntries(
-            response.headers.entries()
-        ),
-
-        iter_content(...args) {
-            return wrapIterator(chunks(...normalize(args, 1024)));
-        },
-
-        iter_lines(...args) {
-            return wrapIterator(lines(...normalize(args, 1024)));
-        },
+        headers: responseHeaders(response.headers),
 
         close,
 
@@ -312,18 +147,8 @@ export function createStreamingResponse(response, lifecycle) {
         json: unavailable,
 
         raise_for_status() {
-
-            if (!response.ok) {
-
-                const error = lifecycle.error(
-                    "HTTPError",
-                    `HTTP ${response.status}: ${response.statusText}`
-                );
-
-                error.response = this;
-
-                throw error;
+                return raiseHTTPStatus(response, this, lifecycle.error);
             }
-        }
     };
+    return Object.assign(result, readers(source, () => result.encoding, lifecycle.error, close));
 }
