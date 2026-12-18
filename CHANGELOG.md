@@ -2,7 +2,7 @@
 
 All notable changes to StreamX are documented here.
 
-## 0.2.0 (Unreleased)
+## 0.2.0
 
 ### Hybrid Python Runtime
 

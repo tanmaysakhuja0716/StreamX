@@ -3,8 +3,7 @@
 The hybrid runtime extends StreamX's Python compatibility
 through a combination of Transcrypt and Brython.
 
-This feature is currently available in the development
-branch targeting version 0.2.0.
+The hybrid runtime was introduced in StreamX 0.2.0.
 
 ## Architecture
 

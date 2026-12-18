@@ -30,13 +30,11 @@ Alternatively, install from a local source checkout.
 
     python -m pip install .
 
-## Development Version
+## Hybrid Runtime
 
-Hybrid runtime functionality is currently available
-in the development version targeting v0.2.0.
+Hybrid runtime functionality is available from StreamX 0.2.0.
 
-To experiment with compatible Python packages, install
-the development version from its source checkout.
+Install compatible Python packages in your build environment.
 
 See [Hybrid Runtime](HYBRID_RUNTIME.md).
 

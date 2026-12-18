@@ -73,7 +73,7 @@ business logic should remain on trusted backend servers.
 
 ## Hybrid Python Runtime
 
-The upcoming v0.2.0 release introduces a hybrid execution
+StreamX v0.2.0 introduces a hybrid execution
 architecture combining Transcrypt and Brython.
 
 - Conditional Python runtime initialization
@@ -128,7 +128,7 @@ streamx --version
 ### Alternative: Install from GitHub
 
 ```bash
-pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.1.2/streamx_ui-0.1.2-py3-none-any.whl
+pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.2.0/streamx_ui-0.2.0-py3-none-any.whl
 ```
 
 - [PyPI Package](https://pypi.org/project/streamx-ui/)
@@ -323,7 +323,7 @@ for backend authorization.
 
 ## Project Status
 
-Version: 0.1.2
+Version: 0.2.0
 
 - Core framework implemented
 - Local production deployment tested
