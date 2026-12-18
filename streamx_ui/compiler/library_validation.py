@@ -1,7 +1,8 @@
 import ast
 from pathlib import Path
 
-from .library_registry import get_library_error
+from .hybrid.packages import PACKAGES, installed_projects
+from .library_registry import get_library_error, LIBRARY_REGISTRY
 from .secret_scanner import scan_secrets
 from .module_imports import normalize_module_imports
 
@@ -14,13 +15,14 @@ INTERNAL_MODULES = {
 
 
 def validate_application_libraries(
-    source, base_dir, entry_file, files
+    source, base_dir, entry_file, files, package_names=None
 ):
     base_dir = Path(base_dir).resolve()
     entry_file = Path(entry_file).resolve()
 
     modules = {}
     visited = set()
+    projects = None
 
     for path in files:
         path = Path(path).resolve()
@@ -42,6 +44,13 @@ def validate_application_libraries(
 
         visited.add(path)
 
+        # Importing pkg.sub.module also reaches parent package initializers.
+        parent = path.relative_to(base_dir).parent
+        for depth in range(1, len(parent.parts) + 1):
+            init = base_dir.joinpath(*parent.parts[:depth], "__init__.py")
+            if init.is_file():
+                validate_file(init)
+
         if content is None:
             content = path.read_text(encoding="utf-8")
 
@@ -56,6 +65,7 @@ def validate_application_libraries(
         tree = ast.parse(normalized)
 
         def validate_import(name, line):
+            nonlocal projects
             if not name:
                 return
 
@@ -74,6 +84,23 @@ def validate_application_libraries(
             ):
                 return
 
+            if root in PACKAGES and package_names is not None:
+                package_names[root] = PACKAGES[root]
+            elif (
+                package_names is not None
+                and (
+                    root not in LIBRARY_REGISTRY
+                    or LIBRARY_REGISTRY[root].status == "planned"
+                )
+            ):
+                if projects is None:
+                    projects = installed_projects()
+                candidates = projects.get(root, ())
+                if candidates:
+                    if len(candidates) != 1:
+                        raise ValueError(f"Expected a unique top-level package: {name}")
+                    package_names[root] = next(iter(candidates))
+                    return
             error = get_library_error(name)
 
             if error:
@@ -124,3 +151,4 @@ def validate_application_libraries(
                         validate_file(page)
 
     validate_file(entry_file, source)
+    return sorted(visited)

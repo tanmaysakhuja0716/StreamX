@@ -12,7 +12,8 @@ authors = [
     {name = "Tanmay Sakhuja"}
 ]
 dependencies = [
-    "transcrypt==3.9.5"
+    "transcrypt==3.9.5",
+    "packaging>=23.2"
 ]
 
 [project.urls]

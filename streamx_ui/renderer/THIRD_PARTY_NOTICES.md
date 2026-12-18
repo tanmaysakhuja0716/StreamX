@@ -140,3 +140,34 @@ Graphviz 12.2.0 source code is made available by
 the StreamX distributor under EPL-1.0 at:
 
 https://github.com/tanmaysakhuja0716/StreamX/releases/download/third-party-sources-v0.1.0/graphviz-12.2.0.tar.gz
+
+## Hybrid Python Runtime
+
+### Brython 3.15.1
+
+Copyright (c) 2012, Pierre Quentel.
+
+- License: BSD-3-Clause
+- Source: https://github.com/brython-dev/brython
+- Files: brython.js, brython_stdlib.js
+- License file: vendor/licenses/brython-LICENSE.txt
+
+### Unicode Data
+
+- License: Unicode License v3
+- Source: https://www.unicode.org/
+- File: unicode.txt
+- License file: vendor/licenses/unicode-LICENSE.txt
+
+### CPython-derived Standard Library Components
+
+- Source: https://github.com/python/cpython
+- License file: vendor/licenses/cpython-LICENSE.txt
+
+### Application Dependencies
+
+Third-party Python packages bundled by StreamX
+retain their respective upstream licenses.
+Application developers are responsible for
+reviewing redistribution requirements for
+their selected dependencies.

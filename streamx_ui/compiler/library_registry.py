@@ -1,3 +1,4 @@
+from .hybrid.packages import PACKAGES
 from dataclasses import dataclass
 
 
@@ -8,7 +9,16 @@ class LibraryInfo:
     reason: str = ""
 
 
+
 LIBRARY_REGISTRY = {
+    **{name: LibraryInfo("supported", "brython") for name in PACKAGES},
+    "difflib": LibraryInfo("supported", "brython"),
+    "bisect": LibraryInfo("supported", "brython"),
+    "heapq": LibraryInfo("supported", "brython"),
+    "textwrap": LibraryInfo("supported", "brython"),
+    "html": LibraryInfo("supported", "brython"),
+    "calendar": LibraryInfo("supported", "brython"),
+    "operator": LibraryInfo("supported", "brython"),
     "math": LibraryInfo("supported", "math"),
     "random": LibraryInfo("supported", "random"),
     "json": LibraryInfo("supported", "json"),
@@ -21,8 +31,8 @@ LIBRARY_REGISTRY = {
     "collections": LibraryInfo("planned"),
     "itertools": LibraryInfo("planned"),
     "functools": LibraryInfo("planned"),
-    "decimal": LibraryInfo("planned"),
-    "fractions": LibraryInfo("planned"),
+    "decimal": LibraryInfo("supported", "brython"),
+    "fractions": LibraryInfo("supported", "brython"),
     "uuid": LibraryInfo("planned"),
     "base64": LibraryInfo("planned"),
     "numpy": LibraryInfo("supported", "registry:numpy"),

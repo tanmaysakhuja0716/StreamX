@@ -97,6 +97,86 @@ def build_app(app_file, output="dist", base_path="/"):
             base_dir=app_file.parent
         , app_file=app_file)
 
+
+        # Keep loader.js because engine.js imports it for every app.
+        config = (
+            staging / Path(entry).parent / "hybrid_config.json"
+        )
+
+        if (
+            config.is_file()
+            and json.loads(
+                config.read_text(encoding="utf-8")
+            ).get("enabled") is False
+        ):
+            for asset in (
+                "brython.js",
+                "brython_stdlib.js",
+                "unicode.txt",
+                "mutation_sync.js",
+                "object_proxy.js",
+            ):
+                (staging / "hybrid" / asset).unlink(
+                    missing_ok=True
+                )
+
+
+        # STREAMX_SLIM
+        import os
+
+        if os.getenv("STREAMX_SLIM") == "1":
+
+            folder = staging / Path(entry).parent
+
+            code = "\n".join(
+                f.read_text(encoding="utf-8")
+                for f in folder.rglob("*.js")
+                if not f.name.startswith("org.transcrypt.")
+            )
+
+            code = re.sub(
+                r"(?m)^import .*org[.]transcrypt[.]__runtime__.*$",
+                "",
+                code
+            )
+
+            code = re.sub(
+                r"(?m)^//# sourceMappingURL=.*$",
+                "",
+                code
+            )
+
+            vendor = staging / "vendor"
+
+            groups = {
+                "line_chart bar_chart area_chart scatter_chart plotly_chart":
+                    "plotly.min.js",
+
+                "altair_chart vega_lite_chart":
+                    "vega.min.js vega-lite.min.js vega-embed.min.js",
+
+                "graphviz_chart":
+                    "viz.js",
+            }
+
+            if code and not re.search(
+                r"getattr|__pragma__|\beval\b", code
+            ):
+                for names, files in groups.items():
+
+                    if not any(
+                        name in code for name in names.split()
+                    ):
+                        for file in files.split():
+                            (vendor / "charts" / file).unlink(
+                                missing_ok=True
+                            )
+
+                if not re.search(r"\bmap\b|pydeck_chart", code):
+
+                    if (vendor / "leaflet").is_dir():
+                        shutil.rmtree(vendor / "leaflet")
+
         app_id = hashlib.sha256(
             str(app_file).encode("utf-8")
         ).hexdigest()[:32]

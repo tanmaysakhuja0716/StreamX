@@ -12,6 +12,178 @@ const counters = {
     invalidated: 0
 };
 
+
+function cloneHybridData(value, seen = new WeakMap()) {
+
+    if (value === null || typeof value !== "object") {
+        return value;
+    }
+
+    if (seen.has(value)) {
+        return seen.get(value);
+    }
+
+    if (globalThis.streamx_is_remote?.(value)) {
+
+        const handle = globalThis.streamx_encode(value);
+
+        const response = globalThis.streamx_request({
+            operation: "deepcopy",
+            object_id: handle.__streamx_object__
+        });
+
+        const result = globalThis.streamx_decode(
+            response.result
+        );
+
+        seen.set(value, result);
+
+        return result;
+    }
+
+    if (Array.isArray(value)) {
+
+        const result = new Array(value.length);
+
+        seen.set(value, result);
+
+        for (let i = 0; i < value.length; i++) {
+            if (i in value) {
+                result[i] = cloneHybridData(value[i], seen);
+            }
+        }
+
+        return result;
+    }
+
+    const proto = Object.getPrototypeOf(value);
+
+    if (proto === Object.prototype || proto === null) {
+
+        const result = Object.create(proto);
+
+        seen.set(value, result);
+
+        for (const key of Object.keys(value)) {
+
+            Object.defineProperty(result, key, {
+                value: cloneHybridData(value[key], seen),
+                enumerable: true,
+                writable: true,
+                configurable: true
+            });
+        }
+
+        return result;
+    }
+
+    return structuredClone(value);
+}
+
+function copyCacheData(value) {
+    try {
+        return structuredClone(value);
+    } catch (error) {
+        if (error.name !== "DataCloneError") {
+            throw error;
+        }
+
+        return cloneHybridData(value);
+    }
+}
+
+
+function createHybridCacheKey(args) {
+
+    const active = new WeakSet();
+    let cacheable = true;
+
+    function normalize(value) {
+
+        if (value === null) {
+            return ["null"];
+        }
+
+        const type = typeof value;
+
+        if (type === "number") {
+            return [
+                "number",
+                Object.is(value, -0) ? "-0" : String(value)
+            ];
+        }
+
+        if (type === "string" || type === "boolean") {
+            return [type, value];
+        }
+
+        if (type === "undefined") {
+            return ["undefined"];
+        }
+
+        if (type !== "object") {
+            cacheable = false;
+            return null;
+        }
+
+        if (globalThis.streamx_is_remote?.(value)) {
+
+            const handle = globalThis.streamx_encode(value);
+
+            const response = globalThis.streamx_request({
+                operation: "cache_key",
+                object_id: handle.__streamx_object__
+            });
+
+            if (response.result === null) {
+                cacheable = false;
+                return null;
+            }
+
+            return ["python", response.result];
+        }
+
+        if (active.has(value)) {
+            cacheable = false;
+            return null;
+        }
+
+        active.add(value);
+
+        let result;
+
+        if (Array.isArray(value)) {
+            result = ["array", value.map(normalize)];
+        } else {
+
+            const proto = Object.getPrototypeOf(value);
+
+            if (proto !== Object.prototype && proto !== null) {
+                cacheable = false;
+                active.delete(value);
+                return null;
+            }
+
+            result = [
+                "object",
+                Object.keys(value).map(
+                    key => [key, normalize(value[key])]
+                )
+            ];
+        }
+
+        active.delete(value);
+
+        return result;
+    }
+
+    const normalized = normalize(args);
+
+    return cacheable
+        ? JSON.stringify(normalized)
+        : null;
+}
+
 function createDecorator(store, copyData) {
     function decorate(fn, options = {}) {
         const functionKey = JSON.stringify([
@@ -67,7 +239,7 @@ function createDecorator(store, copyData) {
 
         function copy(value) {
             return copyData
-                ? structuredClone(value)
+                ? copyCacheData(value)
                 : value;
         }
 
@@ -93,7 +265,14 @@ function createDecorator(store, copyData) {
         }
 
         function wrapped(...args) {
-            const key = JSON.stringify(args);
+
+            const key = createHybridCacheKey(args);
+
+            if (key === null) {
+                counters.misses++;
+                return fn(...args);
+            }
+
             const now = Date.now();
 
             cleanupExpired(now);

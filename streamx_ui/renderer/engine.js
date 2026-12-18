@@ -74,6 +74,7 @@ import { syncSidebar } from './core/sidebar.js';
 import { renderRuntimeError } from './core/runtime_error.js';
 
 import { entry, appId } from './python_app.js';
+import { initializeHybrid } from './hybrid/loader.js';
 globalThis.__streamx_app_id = appId;
 import { createStreamlitAdapter } from './core/streamlit_adapter.js';
 import { jsonBridge } from './core/json.js';
@@ -245,6 +246,8 @@ globalThis.__streamx_adapter = createStreamlitAdapter(
             try {
                 if (!compiledApp) {
     const importStart = performance.now();
+
+    await initializeHybrid(entry);
 
     compiledApp = await import(entry);
 

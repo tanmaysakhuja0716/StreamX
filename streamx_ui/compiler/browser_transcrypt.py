@@ -1,3 +1,5 @@
+from .hybrid.router import transform_hybrid_imports
+from .hybrid.bridge import generate_bridge_source
 from .unpacking_transformer import transform_unpacking
 from .async_comprehensions import transform_async_comprehensions
 from .exception_transformer import transform_exception_operations
@@ -1443,15 +1445,28 @@ def compile_browser_app(
         else (base_dir / "app.py").resolve()
     )
 
-    validate_application_libraries(
+    import json
+    from .hybrid.packages import bundle_packages
+    package_names = {}
+    reachable_files = validate_application_libraries(
         source,
         base_dir,
         entry_file,
-        python_files(base_dir)
+        python_files(base_dir), package_names
+    )
+    packages = bundle_packages(package_names)
+
+    hybrid_import_names = set(package_names)
+    hybrid_import_names.update(
+        key for key in packages["vfs"]
+        if key.split(".")[0] in package_names
     )
 
+    # The entry may be supplied entirely in memory.
+    reachable_files = [path for path in reachable_files if path.is_file()]
+
     cache_key = build_fingerprint(
-        source + "\\n# Entry: " + str(entry_file),
+        source + "\\n# Entry: " + str(entry_file) + json.dumps(packages, sort_keys=True),
         base_dir
     )
 
@@ -1471,13 +1486,15 @@ def compile_browser_app(
 
     source = expand_page_files(source, base_dir)
 
+    source, hybrid_modules = transform_hybrid_imports(source, hybrid_import_names)
+
     with tempfile.TemporaryDirectory() as temp:
         workspace = Path(temp)
 
         module_sources = {}
         module_paths = {}
 
-        for module_path in python_files(base_dir):
+        for module_path in reachable_files:
             relative = module_path.relative_to(base_dir)
 
             parts = list(relative.with_suffix("").parts)
@@ -1515,7 +1532,7 @@ def compile_browser_app(
             module_sources, RequestsTransformer
         )
 
-        for module_path in python_files(base_dir):
+        for module_path in reachable_files:
             relative = module_path.relative_to(base_dir)
 
             destination = workspace / relative
@@ -1530,6 +1547,12 @@ def compile_browser_app(
             module_source = normalize_module_imports(
                 module_source, relative
             )
+
+            module_source, required = transform_hybrid_imports(
+                module_source, hybrid_import_names
+            )
+
+            hybrid_modules.update(required)
 
             module_source = prepare_imported_module(
                 module_source
@@ -1596,6 +1619,28 @@ def compile_browser_app(
         except Exception:
             shutil.rmtree(output, ignore_errors=True)
             raise
+
+
+    if packages.get("vfs"):
+        packages["vfs"]["$timestamp"] = int(cache_key[:12], 16)
+
+    hybrid_config = {
+        "packages": packages,
+        "enabled": bool(hybrid_modules),
+        "modules": sorted(hybrid_modules),
+        "source": generate_bridge_source(hybrid_modules, hybrid_import_names)
+    }
+
+    (output / "hybrid_config.json").write_text(
+        json.dumps(hybrid_config),
+        encoding="utf-8"
+    )
+
+    if hybrid_modules:
+        print(
+            "StreamX: Hybrid runtime enabled | "
+            + ", ".join(sorted(hybrid_modules))
+        )
 
     try:
         save_build(cache_key, output)
