@@ -60,7 +60,7 @@ def build_fingerprint(source, base_dir):
     add(str(Path(base_dir).resolve()))
     add(source)
 
-    compiler_dir = Path(__file__).parent
+    compiler_dir = Path(__file__).resolve().parent
 
     for path in sorted(python_files(compiler_dir)):
         add(str(path.relative_to(compiler_dir)))
