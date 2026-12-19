@@ -102,6 +102,8 @@ const sessionState = createSessionState();
 let running = false;
 let pending = false;
 let compiledApp = null;
+let reactiveView = null;
+let reactiveDisabled = false;
 
 globalThis.__streamx_generation = 0;
 
@@ -129,6 +131,8 @@ async function loadPythonApp() {
         while (pending) {
             pending = false;
 
+            reactiveView?.dispose();
+            reactiveView = null;
             globalThis.__streamx_generation++;
 
             globalThis.__streamx_requests.cancelObsoleteRequests(
@@ -259,7 +263,33 @@ globalThis.__streamx_adapter = createStreamlitAdapter(
 const executionStart = performance.now();
 
 try {
-    await compiledApp.runApp();
+    if (compiledApp.sx_reactive_reason) {
+        globalThis.__streamx_reactive = {
+            mode: 'full', reason: compiledApp.sx_reactive_reason
+        };
+    }
+    if (compiledApp.sx_reactive_graph && !reactiveDisabled) {
+        try {
+            const { mountReactive } = await import('./core/reactive_browser.js');
+            reactiveView = mountReactive({
+                compiledApp, buffer, state, sessionState, renderedWidgets,
+                widgetKeys, generation: liveGeneration,
+                fallback(error) {
+                    reactiveDisabled = true;
+                    globalThis.__streamx_reactive = { mode: 'full', reason: String(error) };
+                    if (debug) console.warn('StreamX reactive fallback', error);
+                    loadPythonApp();
+                }
+            });
+        } catch (error) {
+            reactiveDisabled = true;
+            buffer.replaceChildren();
+            renderedWidgets.clear();
+            globalThis.__streamx_reactive = { mode: 'full', reason: String(error) };
+            if (debug) console.warn('StreamX reactive mount failed', error);
+        }
+    }
+    if (!reactiveView) await compiledApp.runApp();
 } finally {
     executionTime = performance.now() - executionStart;
 

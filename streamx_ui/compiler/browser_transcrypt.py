@@ -1484,6 +1484,9 @@ def compile_browser_app(
 
     print("StreamX: Compiler cache MISS")
 
+    # Capture the directive and original line numbers before AST rewrites.
+    from .reactive_entry import reactive_exports
+    reactive_source = reactive_exports(source)
     source = expand_page_files(source, base_dir)
 
     source, hybrid_modules = transform_hybrid_imports(source, hybrid_import_names)
@@ -1576,18 +1579,19 @@ def compile_browser_app(
 
         entry = workspace / 'streamx_entry.py'
 
-        entry.write_text(
+        entry_prefix = (
             "__pragma__('js', '{}', "
             "'var __streamx_adapter; "
             "var __streamx_requests = globalThis.__streamx_requests; __streamx_requests.configureExceptions(Exception, __class__); globalThis.__streamx_python_exception = Exception; __streamx_requests.configurePythonTypes(dict); "
             "var __streamx_json = globalThis.__streamx_json; __streamx_json.configurePythonTypes(dict, ValueError, __class__); var __streamx_math = globalThis.__streamx_math; __streamx_math.configurePythonTypes(ValueError); var __streamx_random = globalThis.__streamx_random; __streamx_random.configurePythonTypes(ValueError, IndexError);')\n"
-            + transform_exception_operations(
-                normalize_enumerate(prepare_source(source, async_exports))
-            ),
-            encoding="utf-8"
         )
+        prepared = normalize_enumerate(prepare_source(source, async_exports))
 
-        try:
+        def compile_variant(extra):
+            entry.write_text(
+                entry_prefix + transform_exception_operations(prepared + extra),
+                encoding="utf-8"
+            )
             subprocess.run(
                 [
                     sys.executable,
@@ -1600,6 +1604,17 @@ def compile_browser_app(
                 capture_output=True,
                 text=True
             )
+
+        try:
+            try:
+                compile_variant(reactive_source)
+            except (subprocess.CalledProcessError, ValueError, SyntaxError, TypeError):
+                if not reactive_source:
+                    raise
+                # Retry the untouched runner once. A failure here remains visible.
+                shutil.rmtree(output, ignore_errors=True)
+                print("StreamX: reactive compilation failed, retrying ordinary runApp")
+                compile_variant("\n\nsx_reactive_reason = 'Reactive compilation failed'\n")
 
             if not (output / 'streamx_entry.js').is_file():
                 raise RuntimeError('Transcrypt entry module missing')

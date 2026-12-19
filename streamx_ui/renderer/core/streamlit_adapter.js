@@ -1268,7 +1268,9 @@ if (form) return;
 
     if (!node.isConnected) return;
 
-    scheduleRerun(widgetRerun, 150);
+    // Keep scheduler cancellation and same-turn batching even on fast commits.
+    const fastCommit = !liveEnabled && widgetRerun.streamxReactiveCommit === true;
+    scheduleRerun(widgetRerun, fastCommit ? 0 : 150);
 };
 
            node.addEventListener('input', e => {
