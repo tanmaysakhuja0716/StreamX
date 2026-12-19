@@ -73,7 +73,7 @@ business logic should remain on trusted backend servers.
 
 ## Hybrid Python Runtime
 
-StreamX v0.4.0 includes a hybrid execution
+StreamX v0.5.0 includes a hybrid execution
 architecture combining Transcrypt and Brython.
 
 - Conditional Python runtime initialization
@@ -92,29 +92,32 @@ Package and language compatibility remains partial.
 See [Hybrid Runtime Documentation](docs/HYBRID_RUNTIME.md)
 for examples, architecture and limitations.
 
-## What's New in v0.4.0
+## What's New in v0.5.0
 
-Experimental reactive execution lets StreamX update only the parts of an
-app that depend on a changed input. Put the directive on the first line
-of your Python file to opt in.
+StreamX now checks each app for reactive execution automatically.
+Run this example with `streamx run app.py`.
 
 ```python
-# streamx: reactive
 import streamx as st
 
-units = st.slider("Units", 1, 10, 2)
-customer = st.text_input("Customer", "Tanmay")
-total = units * 100
-st.write("Total", total)
-st.write("Customer", customer)
+qty = st.slider("Quantity", 1, 50, 5)
+delivery = st.slider("Delivery", 0, 50, 10)
+subtotal = sum(i * i for i in range(qty))
+payable = subtotal + delivery
+st.write("Subtotal", subtotal)
+st.write("Payable", payable)
 ```
 
-Editing the customer name updates the customer output and skips the total
-calculation. Apps without the directive keep their existing rerun behavior.
-When the compiler cannot safely build a reactive plan, the app uses full reruns.
+Changing Delivery reuses the subtotal. Changing Quantity recalculates both
+amounts. The advanced planner also supports selected conditional assignments
+and pure helper functions imported from sibling Python files.
 
-See the [reactive guide](docs/REACTIVE_RUNTIME.md) for supported patterns,
-benchmark results and limitations, or read the [changelog](CHANGELOG.md).
+**Upgrading from 0.5.0?** The `# streamx: reactive` comment is optional.
+Put `# streamx: full` on the first line to retain full reruns. StreamX uses
+full reruns automatically when it cannot build a supported plan.
+
+See the [reactive guide](docs/REACTIVE_RUNTIME.md) for examples, local
+measurements and limitations, or read the [changelog](CHANGELOG.md).
 
 ## Key Features
 
@@ -152,7 +155,7 @@ streamx --version
 ### Alternative: Install from GitHub
 
 ```bash
-pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.4.0/streamx_ui-0.4.0-py3-none-any.whl
+pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.5.0/streamx_ui-0.5.0-py3-none-any.whl
 ```
 
 - [PyPI Package](https://pypi.org/project/streamx-ui/)
@@ -309,7 +312,7 @@ StreamX/
 ## Testing and Stability
 
 The current development version has successfully completed
-220 automated regression tests.
+254 automated regression tests.
 
 Testing covers compiler functionality, Python logic,
 widgets, runtime behavior, navigation, HTTP requests,
@@ -348,7 +351,7 @@ for backend authorization.
 
 ## Project Status
 
-Version: 0.4.0
+Version: 0.5.0
 
 - Core framework implemented
 - Local production deployment tested

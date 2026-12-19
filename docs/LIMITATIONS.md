@@ -118,7 +118,7 @@ has not yet been independently established.
 ## Project Maturity
 
 The current development version has passed
-220 automated regression tests.
+254 automated regression tests.
 
 This does not guarantee that every feature combination,
 device or application workload is defect-free.
@@ -130,4 +130,10 @@ Public release preparation is ongoing.
 
 ## Reactive execution
 
-See [reactive execution](REACTIVE_RUNTIME.md) for opt-in behavior, HTTP examples and fallback rules.
+The advanced planner supports selected flat, read-only lists shared by
+calculations. Arbitrary mutation, dynamic imports and external package calls
+can prevent selective execution. Keep side effects behind explicit actions
+and check the behavior of apps that relied on reruns before upgrading.
+CPU-intensive calculations can still block the browser thread.
+
+See [reactive execution](REACTIVE_RUNTIME.md) for automatic mode selection, HTTP examples and fallback rules.

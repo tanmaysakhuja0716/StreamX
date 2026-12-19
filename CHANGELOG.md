@@ -2,6 +2,24 @@
 
 All notable changes to StreamX are documented here.
 
+## 0.5.0
+
+### Automatic reactive execution
+
+- Enable dependency analysis by default for development and production builds.
+- Support a first-line `# streamx: full` directive for apps that rely on full reruns.
+- Add an advanced planner using Beniget and gast for supported Python calculations.
+- Reuse intermediate results and selected shared lists across dependent calculations.
+- Track active conditional reads and analyze pure helpers across sibling files.
+- Optimize selected numeric calculations and direct text updates.
+- Report fallback reasons in browser diagnostics.
+
+### Local verification
+
+- 254 automated tests passed.
+- 72 production-build edits passed across Warehouse, Tariff and Dispatch.
+  All 36 edits in automatic mode completed without a full rerun.
+
 ## 0.4.0
 
 ### Experimental reactive execution

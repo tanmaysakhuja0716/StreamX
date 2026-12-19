@@ -181,3 +181,10 @@ edge cases may not compile or behave identically.
 
 Keep sensitive operations and unsupported computation
 on a backend server.
+
+## Reactive eligibility
+
+An app can compile successfully and use full reruns. Automatic analysis
+covers selected comprehensions, generator reductions, scalar helper chains,
+loops inside helpers and conditional expressions. See the
+[reactive guide](REACTIVE_RUNTIME.md) for examples and fallback behavior.
