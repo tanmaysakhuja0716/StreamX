@@ -5,6 +5,28 @@ import { cancelScheduledRerun } from './scheduler.js';
 import { reconcile } from './reconcile.js';
 import { renderRuntimeError } from './runtime_error.js';
 
+const numericMiss = Symbol('numeric fallback');
+
+function guardInteger(value) {
+    if (!Number.isSafeInteger(value) || value < 0 || value > 2147483647 ||
+        Object.is(value, -0)) throw numericMiss;
+    return value;
+}
+
+function guardedNumeric(original, fast, stats) {
+    return function (...args) {
+        try {
+            const value = guardInteger(fast(args, guardInteger, Math.floor));
+            stats.hits++;
+            return value;
+        } catch (error) {
+            if (error !== numericMiss) throw error;
+            stats.fallbacks++;
+            return original.apply(this, args);
+        }
+    };
+}
+
 // Experimental single-page scalar apps only. Widget controls and their event
 // handlers belong to the standard adapter and survive partial updates.
 export function mountReactive({
@@ -12,6 +34,7 @@ export function mountReactive({
     widgetKeys, generation, fallback
 }) {
     const graph = JSON.parse(compiledApp.sx_reactive_graph);
+    const numeric = { eligible: 0, hits: 0, fallbacks: 0 };
     const counters = new Map();
     const actions = [];
     const functions = graph.nodes.map(node => {
@@ -24,7 +47,13 @@ export function mountReactive({
         if (event?.role === 'button') {
             return ui => { ui.button(event.label); return false; };
         }
-        return compiledApp.sx_reactive_blocks[node.id];
+        const original = compiledApp.sx_reactive_blocks[node.id];
+        const fast = compiledApp.sx_numeric_v1?.[node.id];
+        if (node.kind !== 'compute' || node.track_reads || typeof fast !== 'function') {
+            return original;
+        }
+        numeric.eligible++;
+        return guardedNumeric(original, fast, numeric);
     });
     const runtime = createReactiveRuntime(graph, functions);
     const slots = new Map();
@@ -41,6 +70,7 @@ export function mountReactive({
         reconcile(root, next);
     }, renderRuntimeError);
 
+    const textStats = { direct: 0, unchanged: 0 };
     function publish(result, phase) {
         globalThis.__streamx_reactive = {
             mode: 'reactive',
@@ -48,6 +78,9 @@ export function mountReactive({
             generation,
             revision: result.revision,
             updates: changes,
+            planner: graph.planner || 'standard',
+            numeric: { ...numeric },
+            textUpdates: { ...textStats },
             executed: [...result.executed],
             outputs: result.outputs.map(item => item.id),
             blocks: result.executed.map(id => {
@@ -63,6 +96,8 @@ export function mountReactive({
         const prepared = local.map(record => {
             const slot = slots.get(record.id);
             if (!slot) throw new Error('Missing output slot ' + record.id);
+            const leaf = plainTextLeaf(slot, record);
+            if (leaf) return { leaf, value: record.args[0] };
             const next = document.createElement('div');
             const adapter = createStreamlitAdapter(next, state, refresh, sessionState);
             for (const item of record.items ?? [record]) {
@@ -73,7 +108,16 @@ export function mountReactive({
             }
             return { slot, next };
         });
-        for (const { slot, next } of prepared) reconcile(slot, next);
+        for (const { slot, next, leaf, value } of prepared) {
+            if (!leaf) {
+                reconcile(slot, next);
+            } else if (leaf.data !== value) {
+                leaf.data = value;
+                textStats.direct++;
+            } else {
+                textStats.unchanged++;
+            }
+        }
         for (const record of records) {
             const spec = graph.nodes[record.id].http;
             if (spec) http.bind(record.id, spec, slots.get(record.id), record.args);
@@ -252,4 +296,18 @@ export function mountReactive({
         dispose();
         throw error;
     }
+}
+
+
+// A single string st.text output has no markup or formatting options.
+// Keep the adapter for initial mount, branch changes and other shapes.
+function plainTextLeaf(slot, record) {
+    if (record.method !== 'text' || record.args.length !== 1 ||
+        typeof record.args[0] !== 'string' || record.args[0] === '' ||
+        slot.childNodes.length !== 1) return null;
+    const element = slot.firstChild;
+    if (element?.tagName !== 'P' || element.dataset.streamxType !== 'text' ||
+        element.dataset.streamxRenderKey !== 'reactive/' + record.id + '/0' ||
+        element.childNodes.length !== 1 || element.firstChild.nodeType !== 3) return null;
+    return element.firstChild;
 }

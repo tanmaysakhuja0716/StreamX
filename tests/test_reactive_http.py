@@ -29,7 +29,12 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(requests[1]["http"]["button"], "Create")
 
     def test_default(self):
-        self.assertEqual(reactive_exports(APP.split("\n", 1)[1]), "")
+        body = APP.split("\n", 1)[1]
+        graph = json.loads(exported(body)["sx_reactive_graph"])
+        specs = [node["http"] for node in graph["nodes"] if "http" in node]
+        self.assertEqual([item["method"] for item in specs], ["get", "post", "put", "delete"])
+        self.assertTrue(all(item["button"] for item in specs[1:]))
+        self.assertNotIn("sx_reactive_graph", exported("# streamx: full\n" + body))
 
     def test_unsupported_writes(self):
         for verb in ["post", "put", "patch", "delete"]:

@@ -104,6 +104,46 @@ let pending = false;
 let compiledApp = null;
 let reactiveView = null;
 let reactiveDisabled = false;
+let lastFullDiagnostic = null;
+
+function fullDiagnostic(reason, generation, phase = 'analysis') {
+    const match = phase === 'analysis' && /^line (\d+): (.*)$/.exec(reason);
+    const detail = match ? match[2] : reason;
+    const line = match ? Number(match[1]) : null;
+    let code = 'unsupported-pattern';
+    let hint = 'Full reruns are active. Check the reported Python statement.';
+    if (phase !== 'analysis') {
+        code = 'reactive-' + phase;
+        hint = 'Inspect the browser console with --debug to investigate the failed reactive view.';
+    } else if (detail === 'Full rerun requested by directive') {
+        code = 'explicit-full';
+        hint = 'Remove the first-line full directive to enable automatic selection.';
+    } else if (detail === 'No tracked widgets') {
+        code = 'static';
+        hint = 'No tracked inputs require selective updates.';
+    } else if (detail.startsWith('untracked import ') || /statement ImportFrom$/.test(detail)) {
+        code = 'import';
+        hint = 'This import is outside the reactive subset. The app can still use its ordinary runtime.';
+    } else if (/automatic writes|HTTP|response assignment|response name|response display/.test(detail)) {
+        code = 'http';
+        hint = 'Review request dependencies and guard writes with explicit user actions.';
+    } else if (detail.startsWith('Analyzer fallback:') || detail === 'Reactive compilation failed') {
+        code = 'compiler';
+        hint = 'The reactive compiler could not generate a plan. Keep a minimal example for diagnosis.';
+    } else if (/widget/.test(detail)) {
+        code = 'widget';
+        hint = 'Check widget keys, static arguments and supported options.';
+    }
+    return { mode: 'full', phase, generation, code, line, reason, hint };
+}
+
+function publishFull(reason, generation, phase) {
+    const report = fullDiagnostic(reason, generation, phase);
+    globalThis.__streamx_reactive = report;
+    const key = report.phase + ' ' + reason;
+    if (debug && key !== lastFullDiagnostic) console.info('[StreamX execution]', report);
+    lastFullDiagnostic = key;
+}
 
 globalThis.__streamx_generation = 0;
 
@@ -264,9 +304,9 @@ const executionStart = performance.now();
 
 try {
     if (compiledApp.sx_reactive_reason) {
-        globalThis.__streamx_reactive = {
-            mode: 'full', reason: compiledApp.sx_reactive_reason
-        };
+        publishFull(compiledApp.sx_reactive_reason, liveGeneration);
+    } else if (reactiveDisabled && globalThis.__streamx_reactive?.mode === 'full') {
+        globalThis.__streamx_reactive.generation = liveGeneration;
     }
     if (compiledApp.sx_reactive_graph && !reactiveDisabled) {
         try {
@@ -276,7 +316,7 @@ try {
                 widgetKeys, generation: liveGeneration,
                 fallback(error) {
                     reactiveDisabled = true;
-                    globalThis.__streamx_reactive = { mode: 'full', reason: String(error) };
+                    publishFull(String(error), liveGeneration, 'update');
                     if (debug) console.warn('StreamX reactive fallback', error);
                     loadPythonApp();
                 }
@@ -285,7 +325,7 @@ try {
             reactiveDisabled = true;
             buffer.replaceChildren();
             renderedWidgets.clear();
-            globalThis.__streamx_reactive = { mode: 'full', reason: String(error) };
+            publishFull(String(error), liveGeneration, 'mount');
             if (debug) console.warn('StreamX reactive mount failed', error);
         }
     }

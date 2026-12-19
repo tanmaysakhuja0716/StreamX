@@ -1,5 +1,5 @@
 /**
- * Experimental, synchronous scalar blocks only. One instance per app mount.
+ * Synchronous blocks with private, read-only scalar lists. One instance per app mount.
  * No DOM access. The caller supplies initial widget readers and receives
  * buffered output descriptions. Rebuild on any source or graph change.
  */
@@ -112,7 +112,16 @@ export function createReactiveRuntime(graph, functions) {
             const dirty = new Set();
             const read = id => staged.has(id) ? staged.get(id) : values.get(id);
             function stage(id, value) {
-                scalar(value);
+                if (nodes[id].internal_list === true) {
+                    if (graph.planner !== "advanced" || nodes[id].kind !== "compute" ||
+                        !Array.isArray(value)) {
+                        throw new TypeError("Invalid internal reactive list");
+                    }
+                    for (const element of value) scalar(element);
+                    Object.freeze(value);
+                } else {
+                    scalar(value);
+                }
                 if (!initial && Object.is(values.get(id), value)) return;
                 staged.set(id, value);
                 for (const child of nodes[id].children) {
@@ -196,7 +205,7 @@ export function createReactiveRuntime(graph, functions) {
             check();
             return {
                 revision,
-                values: Object.fromEntries(nodes.filter(n => values.has(n.id))
+                values: Object.fromEntries(nodes.filter(n => !n.internal_list && values.has(n.id))
                     .map(n => [n.target, values.get(n.id)])),
                 outputs: [...outputs.values()]
             };

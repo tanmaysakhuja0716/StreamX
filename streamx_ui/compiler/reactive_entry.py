@@ -1,6 +1,8 @@
-"""Optional exports for the first browser experiment. Keep runApp intact."""
+"""Analyze apps by default. Keep runApp available for full execution."""
 import json
 import ast
+import re
+import os
 from .reactive_http import lower_http
 
 from .reactive_blocks import build_blocks
@@ -9,12 +11,22 @@ from .reactive_events import lower_events
 from .reactive_sections import lower_sections, Unsupported
 
 
-def reactive_exports(source):
-    if source.partition("\n")[0].strip() != "# streamx: reactive":
-        return ""
-    ast.parse(source)  # Keep original syntax errors visible.
+def advanced_enabled():
+    """Shared by plan selection and the build cache."""
+    return os.environ.get("STREAMX_ADVANCED", "1").strip() == "1"
+
+
+def reactive_exports(source, *, local_files=None):
+    """Use the same eligibility checks for unmarked and marked apps.
+
+    Preserve input line numbers. The first-line full directive bypasses
+    analysis, including HTTP lowering, while retaining browser diagnostics.
+    """
+    ast.parse(source)  # Syntax errors must still reach the normal diagnostics.
+    if source.partition("\n")[0].strip() == "# streamx: full":
+        return "\n\nsx_reactive_reason = 'Full rerun requested by directive'\n"
     try:
-        return _exports(source)
+        return _exports(source, local_files)
     except Unsupported as error:
         return "\n\nsx_reactive_reason = " + repr(str(error)) + "\n"
     except Exception as error:
@@ -22,7 +34,7 @@ def reactive_exports(source):
         return "\n\nsx_reactive_reason = " + repr("Analyzer fallback: " + type(error).__name__) + "\n"
 
 
-def _exports(source):
+def _exports(source, local_files=None):
     network = lower_http(source)
     lowered, events = lower_events(source) if not network else (network[0], {})
     guards, lines = {}, {}
@@ -40,6 +52,24 @@ def _exports(source):
     if not reason and not program.graph.inputs and not events and not network:
         reason = "No tracked widgets"
     if reason:
+        if advanced_enabled() and not network and not events:
+            try:
+                from .reactive_advanced import plan
+                if local_files and any(isinstance(s, ast.ImportFrom) for s in ast.parse(source).body):
+                    from .reactive_local import local_plan
+                    return local_plan(source, *local_files)
+                return plan(source)
+            except Exception:
+                # A declined plan or missing optional dependency must leave
+                # the original full-rerun diagnostics and behavior intact.
+                pass
+        # The analyzer reports lines in the lowered program. Restore source
+        # positions for sections and request/display pairs where available.
+        match = re.match(r"line (\d+): ", reason)
+        if match and lines:
+            original = lines.get(int(match[1]))
+            prefix = f"line {original}: " if original else ""
+            reason = prefix + reason[match.end():]
         return "\n\nsx_reactive_reason = " + repr(reason) + "\n"
 
     # Use an ordinary string across the Transcrypt boundary so keys and

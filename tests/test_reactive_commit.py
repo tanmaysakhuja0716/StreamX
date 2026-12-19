@@ -11,8 +11,8 @@ OPT = "# streamx: reactive\n"
 
 
 class CommitTests(unittest.TestCase):
-    def test_opt_in(self):
-        self.assertEqual(reactive_exports(APP), "")
+    def test_auto_and_legacy_marker(self):
+        self.assertIn("sx_reactive_graph =", reactive_exports(APP))
         self.assertIn("sx_reactive_graph =", reactive_exports(OPT + APP))
 
     def test_syntax_error_visible(self):
@@ -29,6 +29,9 @@ class CommitTests(unittest.TestCase):
         script = (CORE / "scheduler.js").read_text() + """
 import assert from 'node:assert/strict';
 const timers = new Map();
+const micro = [];
+globalThis.queueMicrotask = fn => micro.push(fn);
+function flush() { while (micro.length) micro.shift()(); }
 let serial = 0, runs = 0;
 globalThis.setTimeout = (fn, ms) => { timers.set(++serial, {fn, ms}); return serial; };
 globalThis.clearTimeout = id => timers.delete(id);
@@ -46,20 +49,34 @@ async function commit(widgetRerun, liveEnabled=false, form=false, k={}) {
 await commit(full);
 await commit(refresh);
 await commit(refresh);
-assert.deepEqual([...timers.values()].map(t => t.ms), [150, 0]);
+assert.deepEqual([...timers.values()].map(t => t.ms), [150]);
 assert.equal(getSchedulerStats().merged, 1);
 cancelScheduledRerun(full);
-const job = [...timers.values()][0];
-timers.clear();
-job.fn();
+assert.ok(micro.length > 0);
+flush();
 assert.equal(runs, 1);
 assert.equal(getSchedulerStats().pending, 0);
+await commit(refresh);
+cancelScheduledRerun(refresh);
+flush();
+assert.equal(runs, 1);
+await commit(refresh);
 await commit(refresh, true);
+flush();
+assert.equal(runs, 1);
 assert.equal([...timers.values()][0].ms, 150);
 cancelScheduledRerun(refresh);
 await commit(refresh, false, true);
 await commit(refresh, false, false, {on_change:'ignore'});
 assert.equal(timers.size, 0);
+assert.equal(micro.length, 0);
+scheduleRerun(full, 0);
+assert.equal(timers.size, 1);
+cancelScheduledRerun(full);
+globalThis.queueMicrotask = undefined;
+await commit(refresh);
+assert.equal([...timers.values()][0].ms, 0);
+cancelScheduledRerun(refresh);
 """
         subprocess.run(["node", "--input-type=module"], input=script,
                        text=True, check=True, timeout=10)

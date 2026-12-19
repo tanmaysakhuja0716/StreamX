@@ -1,4 +1,4 @@
-"""Opt-in and compiler export checks. Browser behaviour is tested separately."""
+"""Automatic selection and compiler export checks. Browser behaviour is tested separately."""
 import ast
 import json
 import unittest
@@ -19,9 +19,14 @@ MARKER = "# streamx: reactive\n"
 
 
 class ReactiveEntryTests(unittest.TestCase):
-    def test_default_source_unchanged(self):
-        self.assertEqual(reactive_exports(APP), "")
-        self.assertEqual(reactive_exports(APP + MARKER), "")
+    def test_automatic_graph_preserves_lines(self):
+        scope = {}
+        exec(reactive_exports(APP), scope)
+        graph = json.loads(scope["sx_reactive_graph"])
+        self.assertEqual(graph["nodes"][0]["line"], 2)
+        self.assertEqual(graph["inputs"], {"a": 0, "person": 5})
+        self.assertEqual(scope["sx_reactive_blocks"][3](20, 20), 40)
+        self.assertEqual(reactive_exports(APP), reactive_exports(APP + MARKER))
 
     def test_export_order_and_graph(self):
         scope = {}

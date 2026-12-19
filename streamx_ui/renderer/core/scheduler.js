@@ -21,7 +21,7 @@ export function scheduleRerun(rerun, delay = 150) {
         : now;
 
     if (existing) {
-        clearTimeout(existing.timer);
+        if (existing.timer !== null) clearTimeout(existing.timer);
         stats.merged++;
     }
 
@@ -37,7 +37,10 @@ export function scheduleRerun(rerun, delay = 150) {
 
     const forced = remaining < delay;
 
-    const timer = setTimeout(() => {
+    const job = { timer: null, firstRequested };
+    const run = () => {
+        // A microtask cannot be unscheduled. Ignore stale and cancelled jobs.
+        if (queues.get(rerun) !== job) return;
         queues.delete(rerun);
 
         stats.executed++;
@@ -47,12 +50,15 @@ export function scheduleRerun(rerun, delay = 150) {
         }
 
         rerun();
-    }, wait);
+    };
 
-    queues.set(rerun, {
-        timer,
-        firstRequested
-    });
+    queues.set(rerun, job);
+    if (delay === 0 && rerun.streamxReactiveCommit === true &&
+        typeof queueMicrotask === 'function') {
+        queueMicrotask(run);
+    } else {
+        job.timer = setTimeout(run, wait);
+    }
 }
 
 export function cancelScheduledRerun(rerun) {
@@ -60,7 +66,7 @@ export function cancelScheduledRerun(rerun) {
 
     if (!existing) return;
 
-    clearTimeout(existing.timer);
+    if (existing.timer !== null) clearTimeout(existing.timer);
     queues.delete(rerun);
 
     stats.cancelled++;

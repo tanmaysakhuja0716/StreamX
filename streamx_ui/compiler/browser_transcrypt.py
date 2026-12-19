@@ -1470,6 +1470,17 @@ def compile_browser_app(
         base_dir
     )
 
+    from .reactive_entry import advanced_enabled
+    planner_key = ""
+    if advanced_enabled():
+        from importlib.metadata import PackageNotFoundError, version as dist_version
+        try:
+            planner_key = "\n# Advanced: " + dist_version("beniget") + "/" + dist_version("gast")
+        except PackageNotFoundError:
+            planner_key = "\n# Advanced: unavailable"
+        from hashlib import sha256
+        cache_key = sha256((cache_key + planner_key).encode()).hexdigest()
+
     build = 'build_' + uuid.uuid4().hex
     output = renderer / 'transcrypt_builds' / build
 
@@ -1486,7 +1497,7 @@ def compile_browser_app(
 
     # Capture the directive and original line numbers before AST rewrites.
     from .reactive_entry import reactive_exports
-    reactive_source = reactive_exports(source)
+    reactive_source = reactive_exports(source, local_files=(base_dir, entry_file, reachable_files))
     source = expand_page_files(source, base_dir)
 
     source, hybrid_modules = transform_hybrid_imports(source, hybrid_import_names)
@@ -1613,11 +1624,21 @@ def compile_browser_app(
                     raise
                 # Retry the untouched runner once. A failure here remains visible.
                 shutil.rmtree(output, ignore_errors=True)
+                reactive_source = ""
                 print("StreamX: reactive compilation failed, retrying ordinary runApp")
                 compile_variant("\n\nsx_reactive_reason = 'Reactive compilation failed'\n")
 
             if not (output / 'streamx_entry.js').is_file():
                 raise RuntimeError('Transcrypt entry module missing')
+
+            if reactive_source and 'sx_reactive_graph =' in reactive_source:
+                from .reactive_numeric import numeric_export
+
+                extra_js = numeric_export(reactive_source)
+                if extra_js:
+                    entry_js = output / 'streamx_entry.js'
+                    with entry_js.open('a', encoding='utf-8') as bundle:
+                        bundle.write(extra_js)
 
         except subprocess.CalledProcessError as error:
             shutil.rmtree(output, ignore_errors=True)
