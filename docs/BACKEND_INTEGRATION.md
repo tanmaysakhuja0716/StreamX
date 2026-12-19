@@ -165,7 +165,7 @@ resources already available on the user's device.
 Backend resource consumption still depends on API traffic,
 database operations and application-specific workloads.
 
-## Requests Compatibility in v0.3.0
+## Requests Compatibility in v0.4.0
 
 StreamX provides browser-compatible HTTP functionality
 through its JavaScript Requests adapter.
@@ -214,3 +214,7 @@ management, is unavailable.
 
 The StreamX Requests adapter provides a supported subset
 of the Python Requests API.
+
+## Reactive execution
+
+See [reactive execution](REACTIVE_RUNTIME.md) for opt-in behavior, HTTP examples and fallback rules.

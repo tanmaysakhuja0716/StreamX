@@ -118,7 +118,7 @@ has not yet been independently established.
 ## Project Maturity
 
 The current development version has passed
-128 automated regression tests.
+220 automated regression tests.
 
 This does not guarantee that every feature combination,
 device or application workload is defect-free.
@@ -127,3 +127,7 @@ Performance and scalability benefits depend on the
 application architecture and actual workload.
 
 Public release preparation is ongoing.
+
+## Reactive execution
+
+See [reactive execution](REACTIVE_RUNTIME.md) for opt-in behavior, HTTP examples and fallback rules.

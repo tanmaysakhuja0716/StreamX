@@ -73,7 +73,7 @@ business logic should remain on trusted backend servers.
 
 ## Hybrid Python Runtime
 
-StreamX v0.3.0 includes a hybrid execution
+StreamX v0.4.0 includes a hybrid execution
 architecture combining Transcrypt and Brython.
 
 - Conditional Python runtime initialization
@@ -92,24 +92,29 @@ Package and language compatibility remains partial.
 See [Hybrid Runtime Documentation](docs/HYBRID_RUNTIME.md)
 for examples, architecture and limitations.
 
-## What's New in v0.3.0
+## What's New in v0.4.0
 
-- Expanded browser-compatible Requests API
-- Request and PreparedRequest support
-- Session authentication and configuration improvements
-- Response hooks and HTTP status handling
-- Case-insensitive response header lookup
-- Streaming and binary response improvements
-- Extended HTTP exception handling
-- Friendly runtime diagnostics and error codes
-- Improved hybrid Python object rendering
-- Improved native dependency detection
-- 128 automated regression tests passed
+Experimental reactive execution lets StreamX update only the parts of an
+app that depend on a changed input. Put the directive on the first line
+of your Python file to opt in.
 
-Browser networking restrictions and Python compatibility
-limitations continue to apply.
+```python
+# streamx: reactive
+import streamx as st
 
-See the [Changelog](CHANGELOG.md) for details.
+units = st.slider("Units", 1, 10, 2)
+customer = st.text_input("Customer", "Tanmay")
+total = units * 100
+st.write("Total", total)
+st.write("Customer", customer)
+```
+
+Editing the customer name updates the customer output and skips the total
+calculation. Apps without the directive keep their existing rerun behavior.
+When the compiler cannot safely build a reactive plan, the app uses full reruns.
+
+See the [reactive guide](docs/REACTIVE_RUNTIME.md) for supported patterns,
+benchmark results and limitations, or read the [changelog](CHANGELOG.md).
 
 ## Key Features
 
@@ -147,7 +152,7 @@ streamx --version
 ### Alternative: Install from GitHub
 
 ```bash
-pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.3.0/streamx_ui-0.3.0-py3-none-any.whl
+pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.4.0/streamx_ui-0.4.0-py3-none-any.whl
 ```
 
 - [PyPI Package](https://pypi.org/project/streamx-ui/)
@@ -304,7 +309,7 @@ StreamX/
 ## Testing and Stability
 
 The current development version has successfully completed
-128 automated regression tests.
+220 automated regression tests.
 
 Testing covers compiler functionality, Python logic,
 widgets, runtime behavior, navigation, HTTP requests,
@@ -319,6 +324,7 @@ or the absence of defects.
 
 ## Documentation
 
+- [Reactive execution](docs/REACTIVE_RUNTIME.md)
 - [Hybrid Runtime](docs/HYBRID_RUNTIME.md)
 
 - [Getting Started](docs/GETTING_STARTED.md)
@@ -342,14 +348,14 @@ for backend authorization.
 
 ## Project Status
 
-Version: 0.3.0
+Version: 0.4.0
 
 - Core framework implemented
 - Local production deployment tested
 - Automated regression suite passed
 - Standalone package installation tested
 - Documentation available
-- Public GitHub release available
+- [Published releases](https://github.com/tanmaysakhuja0716/StreamX/releases)
 
 ## Vision
 
@@ -383,4 +389,3 @@ Explore StreamX, performance benchmarks, documentation,
 live interactive playground and example applications.
 
 **[Visit the Official StreamX Website](https://streamx-official.vercel.app)**
-

@@ -2,6 +2,22 @@
 
 All notable changes to StreamX are documented here.
 
+## 0.4.0
+
+### Experimental reactive execution
+
+- Added an opt-in dependency graph and selective browser updates.
+- Added support for selected conditional sections, session state and button actions.
+- Added dependency-aware HTTP reads and selected button-triggered writes.
+- Removed the extra 150 ms scheduler delay for committed reactive widget changes.
+- Kept full reruns as the default and as a fallback for unsupported plans.
+
+### Verification
+
+- 220 automated tests passed locally.
+- Checked 11 compiler compatibility cases and a hybrid fallback app.
+- Added [examples and benchmark notes](docs/REACTIVE_RUNTIME.md).
+
 ## 0.3.0
 
 ### HTTP and Requests
