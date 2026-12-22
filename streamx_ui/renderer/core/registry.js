@@ -24,6 +24,7 @@ import { renderSelectbox } from "../components/selectbox.js";
 import { renderDateInput } from "../components/date_input.js";
 import { renderTimeInput } from "../components/time_input.js";
 import { renderSlider } from "../components/slider.js";
+import { renderPagination } from "../components/pagination.js";
 import { renderSelectSlider } from "../components/select_slider.js";
 import { renderColorPicker } from "../components/color_picker.js";
 import { renderMetric } from "../components/metric.js";
@@ -126,6 +127,7 @@ selectbox: renderSelectbox,
 date_input: renderDateInput,
 time_input: renderTimeInput,
 slider: renderSlider,
+pagination: renderPagination,
 select_slider: renderSelectSlider,
 color_picker: renderColorPicker,
 metric: renderMetric,

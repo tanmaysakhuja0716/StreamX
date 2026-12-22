@@ -38,6 +38,8 @@ export function createHttpSlots(api, current, display, errorView) {
             const run = async () => {
                 if (!current() || (spec.button && item.busy)) return;
                 const params = unpackRequest(spec, item.args);
+                // Keep scheduler options distinct from a positional Python dict.
+                Object.defineProperty(params[1], "__kwargtrans__", {value: true});
                 item.busy = true;
                 if (item.button) item.button.disabled = true;
                 output.textContent = 'Loading…';

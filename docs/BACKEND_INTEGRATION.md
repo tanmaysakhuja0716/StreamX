@@ -165,7 +165,7 @@ resources already available on the user's device.
 Backend resource consumption still depends on API traffic,
 database operations and application-specific workloads.
 
-## Requests Compatibility in v0.5.0
+## Requests Compatibility in v0.6.0
 
 StreamX provides browser-compatible HTTP functionality
 through its JavaScript Requests adapter.
@@ -218,3 +218,15 @@ of the Python Requests API.
 ## Reactive execution
 
 See [reactive execution](REACTIVE_RUNTIME.md) for automatic mode selection, HTTP examples and fallback rules.
+
+## Updates in v0.6.0
+
+### Expanded Requests Compatibility
+
+- Improved HTTP request parameter validation.
+- Added clearer diagnostics for invalid and duplicate arguments.
+- Improved query parameters, JSON, form data and file handling.
+- Improved HTTP response handling and timeout compatibility.
+- Added timeout tuple compatibility.
+- Verified 135 out of 135 comparable checks against Python Requests 2.32.3.
+- Documented seven browser-specific differences involving manual redirects, redirect history and cookie handling.

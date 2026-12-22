@@ -350,3 +350,10 @@ behavioral compatibility with Streamlit.
 
 Not every component, parameter combination or browser
 environment has been independently tested.
+
+## Updates in v0.6.0
+
+### Browser Context and Pagination
+
+- Added `st.context` for accessing browser locale, timezone, UTC offset, application URL and embedding information.
+- Added `st.pagination` for navigating paginated application content.

@@ -73,7 +73,7 @@ business logic should remain on trusted backend servers.
 
 ## Hybrid Python Runtime
 
-StreamX v0.5.0 includes a hybrid execution
+StreamX v0.6.0 includes a hybrid execution
 architecture combining Transcrypt and Brython.
 
 - Conditional Python runtime initialization
@@ -92,32 +92,37 @@ Package and language compatibility remains partial.
 See [Hybrid Runtime Documentation](docs/HYBRID_RUNTIME.md)
 for examples, architecture and limitations.
 
-## What's New in v0.5.0
+## What's New in v0.6.0
 
-StreamX now checks each app for reactive execution automatically.
-Run this example with `streamx run app.py`.
+### New Features
 
-```python
-import streamx as st
+- Added browser context information through `st.context`.
+- Added interactive pagination through `st.pagination`.
+- Expanded browser-compatible Python Requests functionality.
+- Improved hybrid Python package compatibility.
 
-qty = st.slider("Quantity", 1, 50, 5)
-delivery = st.slider("Delivery", 0, 50, 10)
-subtotal = sum(i * i for i in range(qty))
-payable = subtotal + delivery
-st.write("Subtotal", subtotal)
-st.write("Payable", payable)
-```
+### Browser Context and Pagination
 
-Changing Delivery reuses the subtotal. Changing Quantity recalculates both
-amounts. The advanced planner also supports selected conditional assignments
-and pure helper functions imported from sibling Python files.
+- Added `st.context` for accessing browser locale, timezone, UTC offset, application URL and embedding information.
+- Added `st.pagination` for navigating paginated application content.
 
-**Upgrading from 0.5.0?** The `# streamx: reactive` comment is optional.
-Put `# streamx: full` on the first line to retain full reruns. StreamX uses
-full reruns automatically when it cannot build a supported plan.
+### Expanded Requests Compatibility
 
-See the [reactive guide](docs/REACTIVE_RUNTIME.md) for examples, local
-measurements and limitations, or read the [changelog](CHANGELOG.md).
+- Improved HTTP request parameter validation.
+- Added clearer diagnostics for invalid and duplicate arguments.
+- Improved query parameters, JSON, form data and file handling.
+- Improved HTTP response handling and timeout compatibility.
+- Added timeout tuple compatibility.
+- Verified 135 out of 135 comparable checks against Python Requests 2.32.3.
+- Documented seven browser-specific differences involving manual redirects, redirect history and cookie handling.
+
+### Python Package Compatibility
+
+- Improved automatic submodule import routing.
+- Added support for selected package resources accessed through open().
+- Improved compatibility with pure-Python third-party libraries.
+
+See the [changelog](CHANGELOG.md) for previous releases.
 
 ## Key Features
 
@@ -155,7 +160,7 @@ streamx --version
 ### Alternative: Install from GitHub
 
 ```bash
-pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.5.0/streamx_ui-0.5.0-py3-none-any.whl
+pip install https://github.com/tanmaysakhuja0716/StreamX/releases/download/v0.6.0/streamx_ui-0.6.0-py3-none-any.whl
 ```
 
 - [PyPI Package](https://pypi.org/project/streamx-ui/)
@@ -311,8 +316,7 @@ StreamX/
 
 ## Testing and Stability
 
-The current development version has successfully completed
-254 automated regression tests.
+StreamX 0.5.0 passed 254 automated regression tests.
 
 Testing covers compiler functionality, Python logic,
 widgets, runtime behavior, navigation, HTTP requests,
@@ -351,7 +355,7 @@ for backend authorization.
 
 ## Project Status
 
-Version: 0.5.0
+Version: 0.6.0
 
 - Core framework implemented
 - Local production deployment tested

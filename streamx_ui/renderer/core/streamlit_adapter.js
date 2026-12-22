@@ -4,6 +4,7 @@ import {
     getWebSocketStats
 } from './websocket.js';
 
+import { browserContext } from './browser_context.js';
 globalThis.__streamx_websocket_stats = getWebSocketStats;
 
 import { flushLiveRender } from "./live_render.js";
@@ -251,7 +252,7 @@ function getFormDraft(formId) {
         'text_area', 'checkbox', 'toggle',
         'radio', 'selectbox', 'multiselect',
         'pills', 'segmented_control', 'slider',
-        'select_slider', 'date_input', 'time_input',
+        'pagination', 'select_slider', 'date_input', 'time_input',
         'color_picker', 'file_uploader', 'feedback',
         'chat_input', 'data_editor'
     ]);
@@ -434,6 +435,14 @@ if (!path && activeFragment) {
     if (k.type === undefined) {
     k.type = k.py_metatype ?? k.py_type;
 }
+
+        if (type === 'pagination' && k.on_change === 'rerun') k.on_change = undefined;
+        if (type === 'pagination' && Object.hasOwn(k, 'py_default')) {
+            if (k.default === undefined) {
+                k.default = k.py_default;
+            }
+            delete k.py_default;
+        }
 
         validateWidget(type, a, k);
 
@@ -1001,6 +1010,7 @@ if (['pills', 'segmented_control'].includes(type)) {
                 initial = null;
             }
 
+            if (type === 'pagination') initial = k.default ?? 1;
             if (initial !== undefined) {
                 state[id] = initial;
             } else if (type !== 'data_editor') {
@@ -1037,6 +1047,13 @@ if (['pills', 'segmented_control'].includes(type)) {
         state[id] = [];
     }
 }
+
+        if (type === 'pagination') {
+            p.num_pages = a[0] ?? k.num_pages;
+            const page = state[id];
+            state[id] = Number.isSafeInteger(page)
+                ? Math.max(1, Math.min(page, p.num_pages)) : (k.default ?? 1);
+        }
 
         let componentState = state;
 
@@ -1444,6 +1461,7 @@ return result;
                 };
             }
 
+            if (method === 'context') return browserContext;
             if (method === 'session_state') {
                 return sessionState;
             }

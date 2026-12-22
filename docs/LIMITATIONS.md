@@ -117,8 +117,7 @@ has not yet been independently established.
 
 ## Project Maturity
 
-The current development version has passed
-254 automated regression tests.
+StreamX 0.5.0 passed 254 automated regression tests.
 
 This does not guarantee that every feature combination,
 device or application workload is defect-free.

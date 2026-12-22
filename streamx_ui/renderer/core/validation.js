@@ -4,7 +4,7 @@ const supported = new Set(`
 title header subheader text caption markdown code divider
 input text_input text_area number_input button checkbox toggle
 radio selectbox multiselect pills segmented_control slider
-select_slider date_input time_input color_picker
+pagination select_slider date_input time_input color_picker
 success info warning error metric progress
 image audio video file_uploader camera_input audio_input datetime_input
 download_button link_button expander tabs columns container
@@ -65,6 +65,22 @@ export function validateWidget(type, a, k) {
             : '';
 
         fail(type, 'Unknown StreamX function.' + hint);
+    }
+
+    if (type === 'pagination') {
+        const n = a.length ? a[0] : k.num_pages;
+        const page = k.default === undefined ? 1 : k.default;
+        const cap = k.max_visible_pages;
+        if (a.length > 1) fail(type, 'Only num_pages can be positional.');
+        if (!Number.isSafeInteger(n) || n < 1) fail(type, 'num_pages must be a positive integer.');
+        if (!Number.isSafeInteger(page) || page < 1 || page > n)
+            fail(type, 'default must be between 1 and num_pages.');
+        if (cap != null && (!Number.isSafeInteger(cap) || cap < 0))
+            fail(type, 'max_visible_pages must be a non-negative integer or None.');
+        if (k.width !== undefined && !['content','stretch'].includes(k.width) &&
+            !(Number.isSafeInteger(k.width) && k.width > 0)) fail(type, 'Invalid width.');
+        if (k.disabled !== undefined && typeof k.disabled !== 'boolean')
+            fail(type, 'disabled must be a boolean.');
     }
 
     function positive(value, name) {

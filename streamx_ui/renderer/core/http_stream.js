@@ -72,7 +72,7 @@ export function createStreamingResponse(response, lifecycle) {
         let tooLarge = false;
         try {
             while (reader && !closed) {
-                const {done, value} = await reader.read();
+                const {done, value} = await lifecycle.readChunk(reader);
                 if (lifecycle.signal.aborted) throw new Error("HTTP stream aborted");
                 if (done) break;
                 size += value.byteLength;

@@ -123,6 +123,8 @@ def bundle_packages(names):
                 source, key, package
             )
 
+            from .package_compat import embed_package_reads
+            source = embed_package_reads(source, path, root, files)
             vfs[key] = [".py", source, []] + ([1] if package else [])
         if name not in vfs:
             raise ValueError(f"Missing package sources for {name}")

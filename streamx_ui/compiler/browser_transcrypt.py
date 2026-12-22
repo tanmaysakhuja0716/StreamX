@@ -223,7 +223,7 @@ class RequestsTransformer(ast.NodeTransformer):
         return (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "Session"
+            and node.func.attr in {"Session", "session"}
             and isinstance(node.func.value, ast.Name)
             and node.func.value.id in self.aliases
         )
@@ -1454,6 +1454,7 @@ def compile_browser_app(
         entry_file,
         python_files(base_dir), package_names
     )
+    from .hybrid.package_compat import normalize_submodule_calls
     packages = bundle_packages(package_names)
 
     hybrid_import_names = set(package_names)
@@ -1500,7 +1501,7 @@ def compile_browser_app(
     reactive_source = reactive_exports(source, local_files=(base_dir, entry_file, reachable_files))
     source = expand_page_files(source, base_dir)
 
-    source, hybrid_modules = transform_hybrid_imports(source, hybrid_import_names)
+    source, hybrid_modules = transform_hybrid_imports(normalize_submodule_calls(source, packages.get("vfs", {})), hybrid_import_names)
 
     with tempfile.TemporaryDirectory() as temp:
         workspace = Path(temp)
@@ -1563,7 +1564,7 @@ def compile_browser_app(
             )
 
             module_source, required = transform_hybrid_imports(
-                module_source, hybrid_import_names
+                normalize_submodule_calls(module_source, packages.get("vfs", {})), hybrid_import_names
             )
 
             hybrid_modules.update(required)

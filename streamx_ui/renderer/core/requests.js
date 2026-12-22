@@ -201,6 +201,7 @@ export function createRequests() {
     function buildFetchConfig(method, url, options = {}) {
 
         method = String(method).toUpperCase();
+        options = bodyOptions(method, options);
 
         if (!/^[A-Z]+$/.test(method) ||
             ["CONNECT", "TRACE", "TRACK"].includes(method)) {
@@ -236,6 +237,9 @@ export function createRequests() {
             if (typeof value === "function") continue;
             if (key === "__kwargtrans__") continue;
             if (value == null) continue;
+            if (key.toLowerCase() === "cookie") {
+                badArgument("The browser manages Cookie headers. Use credentials instead.");
+            }
 
             try {
                 if (/[\r\n]/.test(String(value))) throw new Error("Bad header");
@@ -335,12 +339,13 @@ export function createRequests() {
 
             if (options.files != null) {
 
+                if (options.data != null && typeof options.data !== "object") {
+                    badArgument("Multipart data expects a mapping or field pairs");
+                }
                 const form = new FormData();
 
                 function entries(value) {
-                    return Array.isArray(value)
-                        ? value
-                        : Object.entries(value || {});
+                    return mappingEntries(value).map(([key, item]) => [String(key), item]);
                 }
 
                 for (const [key, value] of entries(options.data)) {
@@ -349,7 +354,7 @@ export function createRequests() {
                     if (value == null) continue;
 
                     for (const item of Array.isArray(value) ? value : [value]) {
-                        form.append(key, String(item));
+                        if (item != null) form.append(key, parameterValue(item));
                     }
                 }
 
@@ -358,7 +363,10 @@ export function createRequests() {
                     if (typeof value === "function") continue;
                     if (value == null) continue;
 
-                    if (value instanceof Blob) {
+                    if (typeof value === "string" || value instanceof ArrayBuffer ||
+                        ArrayBuffer.isView(value)) {
+                        form.append(key, new Blob([value]), key);
+                    } else if (value instanceof Blob) {
                         form.append(
                             key,
                             value,
@@ -367,9 +375,29 @@ export function createRequests() {
 
                     } else if (
                         Array.isArray(value) &&
-                        typeof value[0] === "string"
+                        (typeof value[0] === "string" || value[0] === null)
                     ) {
+                        if (value.length < 2 || value.length > 3) {
+                            badArgument("Multipart files require (filename, content[, mime]). Per-part headers are unsupported.");
+                        }
                         const [filename, content, mime] = value;
+                        if (content == null) continue;
+                        if (filename === null) {
+                            if (typeof content !== "string" || mime != null) {
+                                badArgument("Filename-free parts require (None, text)");
+                            }
+                            form.append(key, content);
+                            continue;
+                        }
+                        if (typeof content !== "string" && !(content instanceof Blob) &&
+                            !(content instanceof ArrayBuffer) && !ArrayBuffer.isView(content) &&
+                            !(Array.isArray(content) && Array.from(content).every(
+                                n => Number.isInteger(n) && n >= 0 && n <= 255))) {
+                            badArgument("File content must be text, a file or bytes in range 0–255");
+                        }
+                        if (mime != null && (typeof mime !== "string" || /[^ -~]/.test(mime))) {
+                            badArgument("Invalid multipart MIME type");
+                        }
 
                         const payload = Array.isArray(content)
                             ? Uint8Array.from(content)
@@ -464,6 +492,33 @@ export function createRequests() {
         return {target, config, controller};
     }
 
+    // Fetch exposes the final response, not the intermediate redirect chain.
+    function responseDetails(result, response, bytes) {
+        const location = response.headers.get("location") !== null;
+        result.is_redirect = location && [301, 302, 303, 307, 308].includes(response.status);
+        result.is_permanent_redirect = location && [301, 308].includes(response.status);
+        let detected;
+        Object.defineProperty(result, "apparent_encoding", {
+            configurable: true,
+            get() {
+                if (detected !== undefined) return detected;
+                if (!bytes?.length) return null;
+                if (bytes[0] === 255 && bytes[1] === 254) return "utf-16le";
+                if (bytes[0] === 254 && bytes[1] === 255) return "utf-16be";
+                if (bytes.every(byte => byte < 128)) return detected = "ascii";
+                try {
+                    const decoder = new TextDecoder("utf-8", {fatal: true});
+                    for (let i = 0; i < bytes.length; i += 16384) {
+                        decoder.decode(bytes.subarray(i, i + 16384), {stream: true});
+                    }
+                    decoder.decode();
+                    return detected = "utf-8";
+                } catch { return detected = null; }
+            }
+        });
+        return result;
+    }
+
     async function requestOnce(method, url, options = {}) {
         const {target, config, controller} = buildFetchConfig(method, url, options);
 
@@ -471,18 +526,13 @@ export function createRequests() {
             ? 30
             : options.timeout;
 
-        if (
-            timeout !== null &&
-            (
-                !Number.isFinite(timeout) ||
-                timeout <= 0 ||
-                timeout > 2147483
-            )
-        ) {
-            throw makeError(
-                "RequestException",
-                "Timeout must be a positive finite number or None"
-            );
+        const split = Array.isArray(timeout);
+        const validSeconds = x => x === null ||
+            (Number.isFinite(x) && x > 0 && x <= 2147483);
+        if (split ? timeout.length !== 2 || !validSeconds(timeout[0]) ||
+                    !validSeconds(timeout[1]) : !validSeconds(timeout)) {
+            throw makeError("RequestException",
+                "timeout expects positive seconds, None, or (headers, read) in seconds");
         }
 
         const maxResponseBytes =
@@ -537,17 +587,39 @@ export function createRequests() {
             activeRequests.size
         );
 
-        const timer = timeout === null
-            ? null
-            : setTimeout(
-                () => {
-                    if (!controller.signal.aborted) {
-                        record.reason = "timeout";
-                        controller.abort();
-                    }
-                },
-                timeout * 1000
-            );
+        let timer = null;
+        function arm(seconds) {
+            if (timer !== null) clearTimeout(timer);
+            timer = null;
+            if (seconds == null || controller.signal.aborted) return;
+            timer = setTimeout(() => {
+                if (!controller.signal.aborted) {
+                    record.reason = "timeout";
+                    controller.abort();
+                }
+            }, Math.max(1, seconds * 1000));
+        }
+        // Scalar timeouts retain the existing overall deadline. In pair
+        // mode do not charge time spent processing a yielded chunk.
+        // Fetch has no connection-ready event. Bound the wait for the
+        // first response by the earlier enabled deadline. Only the read
+        // timeout applies to subsequent reads. null disables that limit.
+        const headerReadLimit = split && timeout[1] !== null &&
+            (timeout[0] === null || timeout[1] <= timeout[0]);
+        const initialDeadline = split
+            ? (headerReadLimit ? timeout[1] : timeout[0])
+            : timeout;
+        arm(initialDeadline);
+        async function readChunk(reader) {
+            if (split) arm(timeout[1]);
+            try {
+                const chunk = await reader.read();
+                if (controller.signal.aborted) throw new Error("HTTP read aborted");
+                return chunk;
+            } finally {
+                if (split) arm(null);
+            }
+        }
 
         let streaming = false;
 
@@ -556,6 +628,7 @@ export function createRequests() {
             const sent = performance.now();
             const response = await fetch(target.href, config);
             receivedHeaders = true;
+            if (split) arm(null);
             const elapsed = performance.now() - sent;
             const metadata = {
                 elapsed: duration(elapsed),
@@ -570,6 +643,7 @@ export function createRequests() {
                         signal: controller.signal,
 
                         reason: () => record.reason,
+                        readChunk,
 
                         error: fail,
                         maxResponseBytes,
@@ -605,13 +679,14 @@ export function createRequests() {
 
                 Object.defineProperty(result, "request", {value: prepared,
                     configurable: true, writable: true, enumerable: false});
+                responseDetails(result, response, null);
                 streaming = true;
 
                 return result;
             }
 
             async function readBinary() {
-                if (maxResponseBytes === null ||
+                if ((!split && maxResponseBytes === null) ||
                     !response.body) {
                     return response.arrayBuffer();
                 }
@@ -623,13 +698,13 @@ export function createRequests() {
                 try {
                     while (true) {
                         const { done, value } =
-                            await reader.read();
+                            await readChunk(reader);
 
                         if (done) break;
 
                         size += value.byteLength;
 
-                        if (size > maxResponseBytes) {
+                        if (maxResponseBytes !== null && size > maxResponseBytes) {
                             record.reason = "response_limit";
 
                             controller.abort();
@@ -661,6 +736,7 @@ export function createRequests() {
             }
 
             const binary = await readBinary();
+            if (controller.signal.aborted) throw new Error("HTTP read aborted");
 
             const content = new Uint8Array(binary);
 
@@ -763,7 +839,7 @@ export function createRequests() {
                 configurable: true, writable: true, enumerable: false});
             Object.assign(result, readers(async function* () { yield content; },
                 () => result.encoding, fail));
-            return result;
+            return responseDetails(result, response, content);
 
         } catch (error) {
 
@@ -798,8 +874,9 @@ export function createRequests() {
                 requestStats.timed_out++;
 
                 throw fail(
-                    receivedHeaders ? "ReadTimeout" : "Timeout",
-                    "HTTP request timed out"
+                    (receivedHeaders || headerReadLimit) ? "ReadTimeout" : "Timeout",
+                    split ? (receivedHeaders ? "Timed out waiting for response data"
+                        : "Timed out waiting for response headers") : "HTTP request timed out"
                 );
             }
 
@@ -926,7 +1003,13 @@ export function createRequests() {
         }
 
         const safeMethods = ["GET", "HEAD", "OPTIONS"];
-        const retryStatuses = [429, 502, 503, 504];
+        const codes = options.retry_statuses === undefined
+            ? [429, 502, 503, 504] : options.retry_statuses;
+        if (!Array.isArray(codes) || !Array.from(codes).every(
+            code => Number.isInteger(code) && code >= 400 && code <= 599)) {
+            badArgument("retry_statuses expects a list of HTTP error codes (400–599)");
+        }
+        const retryStatuses = Array.from(new Set(codes));
 
         const canRetry = safeMethods.includes(
             method.toUpperCase()
@@ -1056,10 +1139,100 @@ export function createRequests() {
         }
     }
 
-    function normalize(args) {
-        const result = { ...(args[0] || {}) };
-        delete result.__kwargtrans__;
-        return result;
+    // Python method signatures. An unmarked positional dictionary is data,
+    // even if it happens to contain fields named "headers" or "timeout".
+    const standardFields = [
+        "params", "data", "headers", "cookies", "files", "auth", "timeout",
+        "allow_redirects", "proxies", "hooks", "stream", "verify", "cert", "json"
+    ];
+    const transportFields = [
+        "credentials", "bearer_token", "max_response_bytes", "retries",
+        "retry_network_errors", "backoff", "retry_statuses"
+    ];
+    function badArgument(message) {
+        throw makeError("RequestException", message);
+    }
+
+    function nearest(key, names) {
+        if (!key || key.length > 48) return "";
+        let best = "", score = key.length <= 4 ? 2 : 3;
+        for (const word of names) {
+            let row = Array.from({length: word.length + 1}, (_, i) => i);
+            for (let i = 0; i < key.length; i++) {
+                const next = [i + 1];
+                for (let j = 0; j < word.length; j++) {
+                    next.push(Math.min(row[j + 1] + 1, next[j] + 1,
+                        row[j] + Number(key[i] !== word[j])));
+                }
+                row = next;
+            }
+            const distance = row[word.length];
+            if (distance < score) { best = word; score = distance; }
+        }
+        return best ? " Did you mean '" + best + "'?" : "";
+    }
+
+    function bindFields(label, raw, positional, allowed) {
+        const args = [...raw];
+        const last = args.at(-1);
+        const kw = last && typeof last === "object" && Object.hasOwn(last, "__kwargtrans__")
+            ? args.pop() : {};
+        if (args.length > positional.length) {
+            badArgument(label + " accepts at most " + positional.length + " positional argument(s)");
+        }
+        const bound = Object.create(null);
+        args.forEach((value, i) => { bound[positional[i]] = value; });
+        for (const [key, value] of Object.entries(kw)) {
+            if (key === "__kwargtrans__" || (key === "constructor" && value === Object)) continue;
+            if (!allowed.includes(key)) {
+                badArgument(label + ": Unknown parameter '" + key + "'." + nearest(key, allowed));
+            }
+            if (Object.hasOwn(bound, key)) badArgument(label + ": Multiple values for '" + key + "'");
+            bound[key] = value;
+        }
+        return bound;
+    }
+
+    function bindCall(verb, raw, session = false) {
+        const generic = verb === "request";
+        const required = generic ? ["method", "url"] : ["url"];
+        const extra = generic && session ? standardFields :
+            verb === "get" ? ["params"] : verb === "post" ? ["data", "json"] :
+            ["put", "patch"].includes(verb) ? ["data"] : [];
+        const label = (session ? "Session." : "requests.") + verb + "()";
+        const options = bindFields(label, raw, [...required, ...extra],
+            [...required, ...standardFields, ...transportFields]);
+        for (const name of required) {
+            if (!Object.hasOwn(options, name)) badArgument(label + ": Missing '" + name + "'");
+        }
+        const method = generic ? options.method : verb;
+        const url = options.url;
+        delete options.method;
+        delete options.url;
+        if (typeof method !== "string" || !method.trim()) badArgument(label + ": Invalid method");
+        if (typeof url !== "string" || !url.trim()) throw makeError("URLRequired", "A URL is required");
+        return [method, url, options];
+    }
+
+    function hasPayload(value) {
+        if (value == null || value === "") return false;
+        if (Array.isArray(value)) return value.length > 0;
+        if (value instanceof Blob) return value.size > 0;
+        if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) return value.byteLength > 0;
+        if (value instanceof FormData || value instanceof URLSearchParams) return true;
+        return mappingEntries(value).length > 0;
+    }
+
+    function bodyOptions(method, original) {
+        const options = {...original};
+        if (!hasPayload(options.files)) delete options.files;
+        if (!hasPayload(options.data)) delete options.data;
+        if (options.json == null || options.files != null || options.data != null) delete options.json;
+        if (/^(GET|HEAD)$/i.test(method) &&
+            (options.files != null || options.data != null || options.json !== undefined)) {
+            badArgument("Browser GET and HEAD requests cannot have a body");
+        }
+        return options;
     }
 
     const api = {
@@ -1072,8 +1245,7 @@ export function createRequests() {
         "get", "post", "put", "patch",
         "delete", "head", "options"
     ]) {
-        api[method] = (url, ...args) =>
-            request(method, url, normalize(args));
+        api[method] = async (...args) => request(...bindCall(method, args));
     }
 
     api.py_get = api.get;
@@ -1087,8 +1259,7 @@ export function createRequests() {
         gateway_timeout: 504
     });
 
-    api.request = (method, url, ...args) =>
-        request(method, url, normalize(args));
+    api.request = async (...args) => request(...bindCall("request", args));
 
 
     function mergeMapping(base, overrides) {
@@ -1134,23 +1305,7 @@ export function createRequests() {
     ];
 
     function requestFieldsFrom(args, fields) {
-        const values = [...args];
-        const last = values.at(-1);
-        const kw = last && typeof last === "object" && Object.hasOwn(last, "__kwargtrans__")
-            ? values.pop() : {};
-        if (values.length > fields.length) {
-            throw makeError("RequestException", "Too many request arguments");
-        }
-        const obj = {};
-        values.forEach((value, i) => { obj[fields[i]] = value; });
-        for (const [key, value] of Object.entries(kw)) {
-            if (key === "__kwargtrans__" || (key === "constructor" && value === Object)) continue;
-            if (!fields.includes(key) || Object.hasOwn(obj, key)) {
-                throw makeError("RequestException", "Unexpected or duplicate option: " + key);
-            }
-            obj[key] = value;
-        }
-        return obj;
+        return bindFields("Request preparation", args, fields, fields);
     }
 
     function editableHeaders(source) {
@@ -1187,14 +1342,11 @@ export function createRequests() {
         }
         const {method, url, headers, files, data, params, auth, hooks, json} = spec;
         const opts = {headers, files, data: data ?? undefined, params, auth, hooks};
-        if (data == null && json != null) opts.json = json;
+        if (json != null) opts.json = json;
         if (params != null && typeof params === "string" && merge) {
             opts.params = [...new URLSearchParams(params)];
         }
         const options = merge ? merge(opts) : opts;
-        if (/^(GET|HEAD)$/i.test(method) && (data != null || files != null || opts.json !== undefined)) {
-            throw makeError("RequestException", "Browser GET and HEAD requests cannot have a body");
-        }
         const {target, config} = buildFetchConfig(method, url, options);
         const callbacks = normalizeResponseHooks(options.hooks);
         const effective = callbacks.length ? callbacks :
@@ -1247,13 +1399,19 @@ export function createRequests() {
             stream: false,
             retries: 0,
             retry_network_errors: false,
+            retry_statuses: [429, 502, 503, 504],
             backoff: 0.5,
             allow_redirects: undefined,
             max_response_bytes: 100 * 1024 * 1024,
             credentials: "same-origin" 
         };
 
-        function sessionRequest(method, url, args) {
+        Object.defineProperty(session, "cookies", {
+            get() { badArgument("Browser cookies are managed by the browser. Use Session.credentials."); },
+            set() { badArgument("Cannot assign a cookie jar. Use Session.credentials."); }
+        });
+
+        async function sessionRequest(verb, args) {
             if (closed) {
                 return Promise.reject(
                     makeError(
@@ -1263,12 +1421,16 @@ export function createRequests() {
                 );
             }
 
-            return request(method, url, sessionOptions(normalize(args)));
+            const [method, url, options] = bindCall(verb, args, true);
+            return request(method, url, sessionOptions(options));
         }
 
         function sessionOptions(options) {
 
             const headers = Object.create(null);
+            const explicitHeader = Object.keys(options.headers || {})
+                .some(key => key.toLowerCase() === "authorization");
+            const explicitAuth = options.auth != null || options.bearer_token != null;
 
             for (const mapping of [
                 session.headers,
@@ -1288,6 +1450,13 @@ export function createRequests() {
                 }
             }
 
+            if (explicitHeader && explicitAuth) {
+                badArgument("Session: choose an Authorization header or an auth option");
+            }
+            // One-call credentials override inherited credentials without
+            // modifying session defaults. A null header removes inherited auth.
+            if (explicitAuth) delete headers.authorization;
+            if (explicitHeader) options = {...options, auth: null, bearer_token: null};
             return {
                 ...options,
                 _streamx_owner: owner,
@@ -1300,6 +1469,8 @@ export function createRequests() {
                         ? (options.auth != null ? null : session.bearer_token)
                         : options.bearer_token,
 
+                retry_statuses: options.retry_statuses === undefined
+                    ? session.retry_statuses : options.retry_statuses,
                 retries:
                     options.retries === undefined
                         ? session.retries
@@ -1346,8 +1517,7 @@ export function createRequests() {
             "get", "post", "put", "patch",
             "delete", "head", "options"
         ]) {
-            session[method] = (url, ...args) =>
-                sessionRequest(method, url, args);
+            session[method] = (...args) => sessionRequest(method, args);
         }
 
         session.prepare_request = spec => {
@@ -1355,19 +1525,15 @@ export function createRequests() {
             return fillPrepared(api.PreparedRequest(), spec, sessionOptions);
         };
 
-        session.send = async (prepared, ...args) => {
+        session.send = async (...args) => {
+            const allowed = ["request", "timeout", "stream", "allow_redirects", "credentials",
+                "max_response_bytes", "retries", "retry_network_errors", "backoff", "retry_statuses"];
+            const overrides = bindFields("Session.send()", args, ["request"], allowed);
+            const prepared = overrides.request;
+            delete overrides.request;
             if (closed) throw makeError("RequestException", "HTTP session is closed");
             if (!readyRequests.has(prepared)) {
                 throw makeError("RequestException", "Expected a prepared request");
-            }
-            const allowed = ["timeout", "stream", "allow_redirects", "credentials",
-                "max_response_bytes", "retries", "retry_network_errors", "backoff"];
-            const overrides = normalize(args);
-            if (overrides.constructor === Object) delete overrides.constructor;
-            for (const key of Object.keys(overrides)) {
-                if (!allowed.includes(key)) {
-                    throw makeError("RequestException", "Unsupported send option: " + key);
-                }
             }
             const target = validateNetworkURL(prepared.url, "http");
             if (target.origin !== readyRequests.get(prepared)) {
@@ -1381,6 +1547,7 @@ export function createRequests() {
                 _streamx_owner: owner, _streamx_is_closed: () => closed,
                 timeout: session.timeout, retries: session.retries, backoff: session.backoff,
                 retry_network_errors: session.retry_network_errors,
+                retry_statuses: session.retry_statuses,
                 max_response_bytes: session.max_response_bytes,
                 credentials: session.credentials, allow_redirects: session.allow_redirects,
                 stream: session.stream,
@@ -1394,8 +1561,7 @@ export function createRequests() {
 
         session.py_get = session.get;
 
-        session.request = (method, url, ...args) =>
-            sessionRequest(method, url, args);
+        session.request = (...args) => sessionRequest("request", args);
 
         session.close = () => {
             if (closed) return;
@@ -1415,8 +1581,11 @@ export function createRequests() {
     }
 
     api.Session = Session;
+    api.session = Session;
     api.auth = {
-        HTTPBasicAuth(username, password) {
+        HTTPBasicAuth(...args) {
+            const fields = ["username", "password"];
+            const {username, password} = bindFields("HTTPBasicAuth()", args, fields, fields);
             if (typeof username !== "string" || typeof password !== "string") {
                 throw makeError("RequestException", "Basic authentication needs two strings");
             }

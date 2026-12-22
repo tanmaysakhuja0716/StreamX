@@ -32,7 +32,7 @@ Alternatively, install from a local source checkout.
 
 ## Hybrid Runtime
 
-Hybrid runtime functionality is available in StreamX 0.5.0.
+Hybrid runtime functionality is available in StreamX 0.6.0.
 
 Install compatible Python packages in your build environment.
 
@@ -131,3 +131,5 @@ and its frontend assets.
 ## Reactive execution
 
 See [reactive execution](REACTIVE_RUNTIME.md) for automatic mode selection, HTTP examples and fallback rules.
+
+See the [release notes](RELEASE_NOTES.md).

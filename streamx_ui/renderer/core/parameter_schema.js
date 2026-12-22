@@ -36,6 +36,7 @@ const schema = {
         ${widget} min_value max_value value step format
     `,
 
+    pagination: `num_pages default max_visible_pages width key on_change args kwargs disabled bind persist_state`,
     select_slider: `${selection} value`,
     checkbox: `${widget} value`,
     toggle: `${widget} value`,
@@ -146,6 +147,7 @@ const schema = {
 };
 
 const unsupported = {
+    pagination: "bind persist_state",
     selectbox: "accept_new_options",
     multiselect: "accept_new_options",
     chat_input: "accept_file file_type max_upload_size",
@@ -161,6 +163,7 @@ const required = {
     text_area: ["label"],
     number_input: ["label"],
     slider: ["label"],
+    pagination: ["num_pages"],
     select_slider: ["label", "options"],
     checkbox: ["label"],
     toggle: ["label"],

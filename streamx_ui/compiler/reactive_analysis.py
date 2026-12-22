@@ -18,7 +18,7 @@ from .reactive_flow import (
 )
 
 
-_WIDGETS = {"slider", "number_input", "text_input", "checkbox"}
+_WIDGETS = {"slider", "number_input", "text_input", "checkbox", "pagination"}
 _OUTPUTS = {"write", "text", "title", "header", "subheader", "caption"}
 
 
@@ -68,6 +68,20 @@ def _method(node, modules):
 
 def _widget_id(call, method):
     options = {kw.arg: kw.value for kw in call.keywords}
+    if method == "pagination":
+        allowed = {"key", "num_pages", "default", "max_visible_pages", "width", "disabled"}
+        if (set(options) - allowed or len(call.args) > 1
+                or any(not isinstance(arg, ast.Constant) for arg in [*call.args, *options.values()])):
+            raise _Unsupported("pagination requires static options")
+        pages = call.args[0] if call.args else options.get("num_pages")
+        if pages is None or type(pages.value) is not int or pages.value < 1:
+            raise _Unsupported("pagination requires a positive page count")
+        key = options.get("key")
+        if key is None:
+            return (method, pages.value)
+        if type(key.value) not in (str, int):
+            raise _Unsupported("pagination needs a fixed key")
+        return ("key", str(key.value))
     if set(options) - {"label", "key", "min_value", "max_value", "value", "step", "placeholder"}:
         raise _Unsupported("dynamic arguments or unsupported widget option")
     for arg in [*call.args, *options.values()]:

@@ -7,7 +7,7 @@ import textwrap
 from .reactive_blocks import build_blocks
 
 PURE = {'len', 'sum', 'range'}
-INPUTS = {'slider', 'number_input', 'text_input', 'checkbox'}
+INPUTS = {'slider', 'number_input', 'text_input', 'checkbox', 'pagination'}
 OUTPUTS = {'write', 'text', 'caption', 'title', 'header', 'subheader'}
 
 

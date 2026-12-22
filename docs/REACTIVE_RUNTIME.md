@@ -1,6 +1,6 @@
 # Reactive execution
 
-StreamX 0.5.0 analyzes apps automatically during development and production
+StreamX 0.6.0 analyzes apps automatically during development and production
 builds. Save this example as `app.py` and run `streamx run app.py`.
 
 ```python
