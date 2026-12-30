@@ -71,6 +71,7 @@ import { mathBridge } from './core/math.js';
 import { randomBridge } from './core/random.js';
 import { cleanupFormState } from './core/streamlit_adapter.js';
 import { syncSidebar } from './core/sidebar.js';
+import { registerPythonLocations } from './core/python_locations.js';
 import { renderRuntimeError } from './core/runtime_error.js';
 
 import { entry, appId } from './python_app.js';
@@ -78,7 +79,8 @@ import { initializeHybrid } from './hybrid/loader.js';
 globalThis.__streamx_app_id = appId;
 import { createStreamlitAdapter } from './core/streamlit_adapter.js';
 import { jsonBridge } from './core/json.js';
-import { createRequests } from './core/requests.js';
+import { createHTTP } from './core/http_adapter.js';
+import { sweepRealtime } from './core/websocket.js';
 import {
     reconcile,
     getReconcileStats
@@ -86,7 +88,9 @@ import {
 
 globalThis.__streamx_reconcile = getReconcileStats;
 import { createSessionState } from './core/session_state.js';
-globalThis.__streamx_requests = createRequests();
+const clients = createHTTP();
+globalThis.__streamx_requests = clients.requests;
+globalThis.__streamx_httpx2 = clients.httpx2;
 
 globalThis.__streamx_http_stats = () =>
     globalThis.__streamx_requests.getRequestStats();
@@ -174,6 +178,7 @@ async function loadPythonApp() {
             reactiveView?.dispose();
             reactiveView = null;
             globalThis.__streamx_generation++;
+            sweepRealtime(true);
 
             globalThis.__streamx_requests.cancelObsoleteRequests(
                 globalThis.__streamx_generation
@@ -296,6 +301,7 @@ globalThis.__streamx_adapter = createStreamlitAdapter(
     }
 
     compiledApp = await import(entry);
+    registerPythonLocations(new URL(entry, import.meta.url), compiledApp.__streamx_locations__);
 
     importTime = performance.now() - importStart;
 }
@@ -305,6 +311,9 @@ const executionStart = performance.now();
 try {
     if (compiledApp.sx_reactive_reason) {
         publishFull(compiledApp.sx_reactive_reason, liveGeneration);
+        if (compiledApp.sx_reactive_detail) {
+            globalThis.__streamx_reactive.plannerDetail = compiledApp.sx_reactive_detail;
+        }
     } else if (reactiveDisabled && globalThis.__streamx_reactive?.mode === 'full') {
         globalThis.__streamx_reactive.generation = liveGeneration;
     }
@@ -331,6 +340,7 @@ try {
     }
     if (!reactiveView) await compiledApp.runApp();
 } finally {
+    sweepRealtime();
     executionTime = performance.now() - executionStart;
 
     globalThis.__streamx_execution_time = executionTime;
@@ -539,5 +549,8 @@ if (debug) {
 }
 
 bindRouter(loadPythonApp);
+window.addEventListener('pageshow', event => {
+    if (event.persisted) loadPythonApp();
+});
 
 loadPythonApp();

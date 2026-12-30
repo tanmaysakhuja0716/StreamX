@@ -90,7 +90,16 @@ def compile_app():
     source = discover_pages(
         source, APP_FILE.parent, APP_FILE
     )
-    entry = compile_browser_app(source, RENDERER, base_dir=APP_FILE.parent, app_file=APP_FILE)
+    from streamx_ui.compiler.runtime_locations import SourceLocations
+    try:
+        entry = compile_browser_app(
+            source, RENDERER, base_dir=APP_FILE.parent, app_file=APP_FILE,
+            locations=SourceLocations(APP_FILE.parent, debug=DEBUG)
+        )
+    except Exception:
+        # A diagnostic transform must never prevent an otherwise valid build.
+        entry = compile_browser_app(source, RENDERER, base_dir=APP_FILE.parent, app_file=APP_FILE)
+        print("StreamX: Source locations unavailable for this build")
     import hashlib
 
     app_id = hashlib.sha256(
@@ -261,10 +270,23 @@ class StreamXHandler(SimpleHTTPRequestHandler):
         self.send_error(403, "Directory listing disabled")
         return None
 
+    def route_to_entry(self):
+        # validate_request_path has already checked this request. Never
+        # turn missing renderer assets or reserved resources into SPA HTML.
+        raw = urlsplit(self.path).path
+        path = unquote(raw)
+        parts = path.strip("/").split("/")
+        if (not all(parts) or any("." in part for part in parts)
+                or "%2f" in raw.lower() or parts[0].startswith("__streamx")
+                or (RENDERER / parts[0]).exists()):
+            return
+        self.path = "/index.html"
+
     def do_HEAD(self):
         if not self.validate_request_path():
             return
 
+        self.route_to_entry()
         super().do_HEAD()
 
     def end_headers(self):
@@ -332,21 +354,7 @@ class StreamXHandler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        pathname = unquote(
-            urlsplit(self.path).path
-        )
-
-        route = pathname.strip("/")
-
-        if (
-            route
-            and "/" not in route
-            and route not in (".", "..")
-            and "." not in route
-            and not (RENDERER / route).exists()
-        ):
-            self.path = "/index.html"
-
+        self.route_to_entry()
         super().do_GET()
 
     def do_OPTIONS(self):

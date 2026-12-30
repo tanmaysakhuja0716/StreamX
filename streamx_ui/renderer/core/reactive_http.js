@@ -2,19 +2,21 @@ import { createAsyncScheduler } from './reactive_async.js';
 
 export function unpackRequest(spec, args) {
     const options = {};
-    let i = 1;
+    let i = spec.batchSize ?? 1;
+    const target = spec.batchSize ? args.slice(0, i) : args[0];
     for (const [field, keys] of spec.fields) {
         options[field] = keys === null ? args[i++] :
             Object.fromEntries(keys.map(key => [key, args[i++]]));
     }
-    return [args[0], options];
+    return [target, options];
 }
 
 export function displayValues(spec, response) {
-    return spec.parts.map(([kind, path]) => {
+    return spec.parts.map(([kind, path, index]) => {
         if (kind === 'label') return path;
-        if (kind !== 'json') return response[kind];
-        let value = response.json();
+        const selected = spec.batchSize ? response[index] : response;
+        if (kind !== 'json') return selected[kind];
+        let value = selected.json();
         for (const key of path) {
             if (value == null || !Object.hasOwn(value, key)) {
                 throw new Error('Missing JSON field: ' + key);
@@ -45,7 +47,14 @@ export function createHttpSlots(api, current, display, errorView) {
                 output.textContent = 'Loading…';
                 stats.started++;
                 try {
-                    await scheduler.run(id, () => api[spec.method](...params), response => {
+                    await scheduler.run(id, signal => {
+                        const client = spec.library === "httpx2" ? globalThis.__streamx_httpx2 : api;
+                        if (spec.batchSize || spec.method === "get") {
+                            Object.defineProperty(params[1], Symbol.for("streamx.http.batchSignal"),
+                                {value: signal});
+                        }
+                        return client[spec.method](...params);
+                    }, response => {
                         if (!current()) return;
                         display(output, displayValues(spec, response));
                         stats.completed++;

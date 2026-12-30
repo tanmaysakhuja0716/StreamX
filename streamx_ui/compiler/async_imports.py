@@ -78,7 +78,7 @@ def request_aliases(tree):
         for node in tree.body
         if isinstance(node, ast.Import)
         for alias in node.names
-        if alias.name == "requests"
+        if alias.name in {"requests", "httpx2"}
     }
 
 

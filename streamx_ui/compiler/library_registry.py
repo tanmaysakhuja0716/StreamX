@@ -22,6 +22,7 @@ LIBRARY_REGISTRY = {
     "math": LibraryInfo("supported", "math"),
     "random": LibraryInfo("supported", "random"),
     "json": LibraryInfo("supported", "json"),
+    "httpx2": LibraryInfo("supported", "httpx2"),
     "requests": LibraryInfo("supported", "requests"),
 
     "datetime": LibraryInfo("supported", "registry:datetime"),

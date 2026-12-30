@@ -133,6 +133,28 @@ export function classifyStreamXError(error, normalized) {
         );
     }
 
+    // A JS exception can originate in an adapter. Only give application
+    // hints when a frame maps to this build. Preserve the actual error type.
+    if (normalized.pythonFrames?.length && !error?.pythonType) {
+        if (type === "ReferenceError") {
+            return result("SX-212", "Name Unavailable at Runtime",
+                "Check the variable spelling, imports and assignment order on this line.");
+        }
+        if (type === "TypeError" && /is not a function|is not callable/i.test(raw)) {
+            return result("SX-213", "Value Is Not Callable",
+                "Check the function or method name and the type of the value being called.");
+        }
+        if (type === "TypeError" &&
+            /cannot (read|set) propert(?:y|ies) (of|on) (undefined|null)|(undefined|null) is not an object/i.test(raw)) {
+            return result("SX-214", "Value Unavailable",
+                "Check the value before accessing its attributes or methods. It may be missing or None.");
+        }
+        if (type === "RangeError" && /maximum call stack size exceeded/i.test(raw)) {
+            return result("SX-215", "Call Stack Limit Reached",
+                "Check for a recursive function or a callback that calls itself.");
+        }
+    }
+
     if (Object.prototype.hasOwnProperty.call(errorTypes, pythonType)) {
         const [code, title] = errorTypes[pythonType];
 

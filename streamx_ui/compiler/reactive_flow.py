@@ -9,52 +9,68 @@ class Unsupported(Exception):
     pass
 
 
-def reads(node, helpers=None):
-    """Include both branches conservatively. Generated code keeps lazy evaluation."""
-    def union(nodes):
-        result = set()
+SCALAR_CALLS = frozenset({"min", "max", "abs", "round"})
+
+
+def scalar_signature(name, size):
+    if name in ("min", "max"):
+        return size >= 2
+    return (name == "abs" and size == 1) or (name == "round" and size in (1, 2))
+
+
+def check_expression(node, helpers=None):
+    """Validate effects and supported syntax. Beniget supplies all graph edges."""
+    def check(nodes):
         for child in nodes:
-            result.update(reads(child, helpers))
-        return result
+            check_expression(child, helpers)
 
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float, str, type(None))):
-        return set()
+        return
     if isinstance(node, ast.Name):
-        return {node.id}
+        return
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub, ast.Not)):
-        return reads(node.operand, helpers)
+        return check_expression(node.operand, helpers)
     if isinstance(node, ast.BinOp) and isinstance(node.op, OPERATORS):
-        return union((node.left, node.right))
+        return check((node.left, node.right))
     if isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
         table = node.value
         if isinstance(table, ast.List):
-            return union([*table.elts, node.slice])
+            return check([*table.elts, node.slice])
         if isinstance(table, ast.Dict) and all(
                 isinstance(k, ast.Constant) and type(k.value) is str
                 and k.value not in ("__proto__", "constructor", "prototype") for k in table.keys):
-            return union([*table.values, node.slice])
+            return check([*table.values, node.slice])
+    # Unset controls such as feedback can return None. Zero is a valid rating.
+    if (isinstance(node, ast.Compare) and len(node.ops) == 1
+            and isinstance(node.ops[0], (ast.Is, ast.IsNot))
+            and isinstance(node.comparators[0], ast.Constant)
+            and node.comparators[0].value is None):
+        return check_expression(node.left, helpers)
     if isinstance(node, ast.Compare) and all(isinstance(op, COMPARISONS) for op in node.ops):
-        return union([node.left, *node.comparators])
+        return check([node.left, *node.comparators])
     if isinstance(node, ast.BoolOp):
-        return union(node.values)
+        return check(node.values)
     if isinstance(node, ast.IfExp):
-        return union((node.test, node.body, node.orelse))
+        return check((node.test, node.body, node.orelse))
     if isinstance(node, ast.JoinedStr):
-        return union(part for part in node.values if isinstance(part, ast.FormattedValue))
+        return check(part for part in node.values if isinstance(part, ast.FormattedValue))
     if isinstance(node, ast.FormattedValue):
-        return union([node.value] + ([node.format_spec] if node.format_spec else []))
+        return check([node.value] + ([node.format_spec] if node.format_spec else []))
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         name = node.func.id
+        if (helpers is not None and name not in helpers and not node.keywords
+                and scalar_signature(name, len(node.args))):
+            return check(node.args)
         if not helpers or name not in helpers:
             raise Unsupported("untracked call " + name)
         if node.keywords or len(node.args) != len(helpers[name].args.args):
             raise Unsupported("unsupported arguments for " + name)
-        return union(node.args)
+        return check(node.args)
     raise Unsupported("untracked expression " + type(node).__name__)
 
 
-def validate_helper(fn, helpers):
-    """Permit only previous checked helpers, parameters and assigned locals."""
+def validate_helper(fn, helpers, captures=()):
+    """Use definite assignment within a helper. A local store hides any capture."""
     args = fn.args
     params = {arg.arg for arg in args.args}
     if (fn.decorator_list or fn.returns or getattr(fn, "type_params", ())
@@ -68,8 +84,21 @@ def validate_helper(fn, helpers):
     if (locals_ | params) & reserved:
         raise Unsupported("helper shadows a callable")
 
+    calls = {n.func.id for n in ast.walk(fn)
+             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+    if (locals_ | params) & SCALAR_CALLS & calls:
+        raise Unsupported("helper shadows a builtin")
+
+    def local_names(expr):
+        return {n.id for n in ast.walk(expr) if isinstance(n, ast.Name)}
+
+    external = set(captures) - locals_
+
     def verify(expr, defined):
-        unknown = reads(expr, helpers) - defined
+        check_expression(expr, helpers)
+        callees = {id(n.func) for n in ast.walk(expr) if isinstance(n, ast.Call)}
+        unknown = {n.id for n in ast.walk(expr)
+                   if isinstance(n, ast.Name) and id(n) not in callees} - defined - external
         if unknown:
             raise Unsupported("nonlocal or uninitialized name " + sorted(unknown)[0])
 
@@ -110,7 +139,7 @@ def validate_helper(fn, helpers):
                 # counter local to this loop and its bounds invariant.
                 stores = {n.id for child in stmt.body for n in ast.walk(child)
                           if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
-                bounds = set().union(*(reads(arg, helpers) for arg in it.args))
+                bounds = set().union(*(local_names(arg) for arg in it.args))
                 counter = stmt.target.id
                 if counter in defined or counter in stores or stores & bounds:
                     raise Unsupported("loop mutates its counter or range bounds")
@@ -146,19 +175,3 @@ def branch_assignment(stmt):
     if pair is None:
         return stmt
     return ast.copy_location(ast.Assign(targets=[pair[0]], value=pair[1]), stmt)
-
-
-def helper_closure(stmt, helpers):
-    """Include only the checked functions reachable from this block."""
-    if not helpers:
-        return ()
-    needed = set()
-    pending = [stmt]
-    while pending:
-        for node in ast.walk(pending.pop()):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-                name = node.func.id
-                if name in helpers and name not in needed:
-                    needed.add(name)
-                    pending.append(helpers[name])
-    return tuple(fn for name, fn in helpers.items() if name in needed)

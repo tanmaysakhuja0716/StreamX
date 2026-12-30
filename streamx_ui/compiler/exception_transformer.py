@@ -10,11 +10,13 @@ class ExceptionTransformer(ast.NodeTransformer):
         ast.Pow: "_sx_checked_pow",
         ast.Div: "_sx_checked_div",
         ast.FloorDiv: "_sx_checked_floor",
+        ast.BitAnd: "_sx_checked_and",
         ast.Mod: "_sx_checked_mod"
     }
 
     def __init__(self):
         self.used = set()
+        self.shadowed = set()
 
 
 
@@ -174,8 +176,31 @@ class ExceptionTransformer(ast.NodeTransformer):
             self.used.add("_sx_unary_abs")
             node.func.id = "_sx_unary_abs"
 
+        if (isinstance(node.func, ast.Name) and node.func.id not in self.shadowed
+                and not node.keywords and not any(isinstance(a, ast.Starred) for a in node.args)):
+            signature = (node.func.id, len(node.args))
+            helper = {("sum", 1): "_sx_sum", ("round", 2): "_sx_round"}.get(signature)
+            if helper:
+                self.used.add(helper)
+                node.func.id = helper
+
+        if (isinstance(node.func, ast.Attribute) and node.func.attr == "union"
+                and not node.keywords):
+            self.used.add("_sx_union")
+            node.args.insert(0, node.func.value)
+            node.func = ast.Name("_sx_union", ast.Load())
+
         return node
 
+
+    def visit_comprehension(self, node):
+        node = self.generic_visit(node)
+        if not node.is_async and not (isinstance(node.iter, ast.Call)
+                and isinstance(node.iter.func, ast.Name) and node.iter.func.id == "range"):
+            self.used.add("_sx_prepare_iterable")
+            node.iter = ast.copy_location(ast.Call(
+                ast.Name("_sx_prepare_iterable", ast.Load()), [node.iter], []), node.iter)
+        return node
 
     def visit_For(self, node):
         node = self.generic_visit(node)
@@ -543,8 +568,88 @@ def _sx_unary_abs(a):
     return abs(a)
 
 
+def _sx_sum(summands):
+    # Compensate for lost low bits when summing finite JS numbers.
+    __pragma__("js", "{}", """
+    let total = 0, correction = 0;
+    for (const item of summands) {
+        const next = total + item;
+        if (Number.isFinite(next) && Number.isFinite(item)) {
+            correction += Math.abs(total) >= Math.abs(item)
+                ? (total - next) + item : (item - next) + total;
+        } else {
+            correction = 0;
+        }
+        total = next;
+    }
+    return correction && Number.isFinite(correction) ? total + correction : total;
+    """)
+
+
+def _sx_round(number, digits):
+    # toFixed uses the actual binary input. Correct exact halfway cases to
+    # ties-to-even. Multiplication by 2**digits is exact at these magnitudes.
+    __pragma__("js", "{}", """
+    if (Number.isFinite(number) && Number.isInteger(digits) && digits > 0 &&
+        digits <= 100 && Math.abs(number) < 1e21) {
+        if (number === 0) return number;
+        let text = number.toFixed(digits);
+        const last = Number(text.slice(-1));
+        if (last % 2 && (Math.abs(number) * 2 ** digits) % 1 === 0.5) {
+            text = text.slice(0, -1) + (last - 1);
+        }
+        return Number(text);
+    }
+    """)
+    return round(number, digits)
+
+
+def _sx_checked_and(a, b):
+    __pragma__("js", "{}", """
+    if (Array.isArray(a) && a.__class__ === set && Array.isArray(b) && b.__class__ === set) {
+        const keys = new Set(b);
+        return set(a.filter(item => keys.has(item)));
+    }
+    """)
+    return a & b
+
+
+def _sx_union(owner, *others):
+    __pragma__("js", "{}", """
+    if (Array.isArray(owner) && owner.__class__ === set) {
+        const result = set(owner);
+        for (const items of others) {
+            for (const item of items) result.add(item);
+        }
+        return result;
+    }
+    """)
+    return owner.union(*others)
+
+
 def _sx_prepare_iterable(value):
     __pragma__("js", "{}", "if (globalThis.streamx_is_remote?.(value)) return globalThis.streamx_lazy_iterable(value);")
+    __pragma__("js", "{}", "if (value && Object.hasOwn(value, Symbol.for('streamx.file.lines'))) return value[Symbol.for('streamx.file.lines')]();")
+    # The -o backend tests len() then indexes, even on JS generators.
+    # Fetch only the next requested item, including when a loop breaks.
+    __pragma__("js", "{}", """
+    if (value && typeof value.next === 'function' && typeof value[Symbol.iterator] === 'function') {
+        let current, position = 0;
+        return {
+            __len__() {
+                if (!current) current = value.next();
+                return current.done ? position : position + 1;
+            },
+            __getitem__(index) {
+                if (index !== position || !current || current.done) throw new Error('Invalid iterator position');
+                const item = current.value;
+                current = null;
+                position++;
+                return item;
+            }
+        };
+    }
+    """)
     return value
 
 def _sx_checked_getitem(container, key):
@@ -588,25 +693,31 @@ def _sx_checked_mod(a, b):
 def transform_exception_operations(source):
     tree = ast.parse(source)
 
+    from .expression_compat import lower_bindings
+    lowered = lower_bindings(tree)
     transformer = ExceptionTransformer()
-    transformer.abs_shadowed = any(
-        (isinstance(n, ast.Name)
-         and isinstance(n.ctx, ast.Store)
-         and n.id == "abs")
-        or (isinstance(n, ast.arg) and n.arg == "abs")
-        or (isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-            and n.name == "abs")
-        or (isinstance(n, ast.alias)
-            and (n.asname or n.name) == "abs")
-        for n in ast.walk(tree)
-    )
+    # Never redirect calls to user-defined functions with builtin names.
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            transformer.shadowed.add(n.id)
+        elif isinstance(n, ast.arg):
+            transformer.shadowed.add(n.arg)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.ExceptHandler)):
+            transformer.shadowed.add(n.name)
+        elif isinstance(n, ast.alias):
+            transformer.shadowed.add(n.asname or n.name.split(".")[0])
+        elif isinstance(n, ast.ImportFrom) and any(a.name == "*" for a in n.names):
+            transformer.shadowed.update(("sum", "round", "abs"))
+    transformer.abs_shadowed = "abs" in transformer.shadowed
 
     tree = transformer.visit(tree)
 
     if not transformer.used:
-        return source
+        return ast.unparse(tree) if lowered else source
 
-    helpers = ast.parse(HELPERS).body
+    optional = {"_sx_sum", "_sx_round", "_sx_checked_and", "_sx_union"}
+    helpers = [item for item in ast.parse(HELPERS).body
+               if getattr(item, "name", None) not in optional - transformer.used]
 
     index = 0
 

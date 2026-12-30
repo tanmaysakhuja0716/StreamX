@@ -4,20 +4,23 @@ import json
 import symtable
 import textwrap
 
-from .reactive_blocks import build_blocks
+from .reactive_analysis import Analysis, Step, _widget_id, check_output
+from .reactive_bindings import Bindings
+from .reactive_blocks import assemble
+from .reactive_flow import SCALAR_CALLS, Unsupported, scalar_signature
+from .reactive_tracking import track_branches, tracked_exports
+from .reactive_widgets import WIDGETS as INPUTS, OUTPUTS, annotate
 
-PURE = {'len', 'sum', 'range'}
-INPUTS = {'slider', 'number_input', 'text_input', 'checkbox', 'pagination'}
-OUTPUTS = {'write', 'text', 'caption', 'title', 'header', 'subheader'}
+PURE = {'len', 'sum', 'range'} | SCALAR_CALLS
 
 
 class Decline(Exception):
     pass
 
 
-def need(ok):
+def need(ok, why=""):
     if not ok:
-        raise Decline()
+        raise Decline(why)
 
 
 def refs(stmt):
@@ -78,7 +81,8 @@ def check_region(body, forbidden):
             if isinstance(n, ast.Subscript):
                 need(isinstance(n.ctx, ast.Load))
             if isinstance(n, ast.Call):
-                need(isinstance(n.func, ast.Name) and n.func.id in PURE | functions)
+                need(isinstance(n.func, ast.Name) and n.func.id in PURE | functions,
+                     "unsupported or unverified function call")
                 need(not n.keywords)
             if isinstance(n, ast.comprehension):
                 need(not n.is_async)
@@ -123,7 +127,14 @@ def check_shapes(body, widgets):
             simple(node.slice)
         elif isinstance(node, ast.Call):
             key = node.func.id
-            if key in ('sum', 'len'):
+            if key in SCALAR_CALLS:
+                if key in ('min', 'max') and len(node.args) == 1:
+                    need(expr(node.args[0], env) == sequence, "expected a sequence")
+                else:
+                    need(scalar_signature(key, len(node.args)), "unsupported scalar call")
+                    for arg in node.args:
+                        simple(arg)
+            elif key in ('sum', 'len'):
                 need(len(node.args) == 1)
                 shape = expr(node.args[0], env)
                 need(shape == sequence or (key == 'len' and shape == mapping)
@@ -224,37 +235,13 @@ def conditional_assignment(stmt):
     return ast.copy_location(ast.Assign(targets=left.targets, value=value), stmt)
 
 
-def track_branches(fn, node):
-    """Record only reads performed on this invocation, including captures."""
-    from .reactive_tracking import _Track
-    if not any(isinstance(n, (ast.IfExp, ast.BoolOp)) for n in ast.walk(fn)):
-        return
-    positions = dict(zip(node['reads'], node['parents']))
-    occupied = set()
-    for n in ast.walk(fn):
-        if isinstance(n, ast.Name):
-            occupied.add(n.id)
-            if isinstance(n.ctx, ast.Store) and n.id in positions:
-                return
-        elif isinstance(n, ast.arg):
-            occupied.add(n.arg)
-            if n not in fn.args.args and n.arg in positions:
-                return
-        elif isinstance(n, ast.FunctionDef):
-            occupied.add(n.name)
-            if n.name in positions:
-                return
-    hook = '_sx_read_value'
-    while hook in occupied:
-        hook += '_'
-    fn.args.args.append(ast.arg(arg=hook))
-    fn.body = [_Track(positions, hook).visit(stmt) for stmt in fn.body]
-    node['track_reads'] = True
-
-
-def plan(source, *, local_tree=None):
+def plan(source, *, local_tree=None, widget_specs=None, line_map=None):
     tree = ast.parse(source) if local_tree is None else local_tree
-    tree.body = [conditional_assignment(stmt) for stmt in tree.body]
+    widget_specs = widget_specs or {}
+    # UI syntax is validated independently of dependency resolution.
+    def display_branch(stmt):
+        return isinstance(stmt, ast.If) and any(isinstance(n, ast.Expr) for n in ast.walk(stmt))
+    tree.body = [stmt if display_branch(stmt) else conditional_assignment(stmt) for stmt in tree.body]
     ast.fix_missing_locations(tree)
     b = tree.body
     need(len(b) >= 4 and isinstance(b[0], ast.Import) and len(b[0].names) == 1)
@@ -263,37 +250,41 @@ def plan(source, *, local_tree=None):
     ui = alias.asname or alias.name
     need(ui not in PURE)
     forbidden = PURE | {ui}
-    start = 1
+    controls = {i for i, stmt in enumerate(b) if isinstance(stmt, ast.Assign)
+                and method(stmt.value, ui) in INPUTS}
     bindings = {}
-    while start < len(b) and isinstance(b[start], ast.Assign) and method(b[start].value, ui) in INPUTS:
-        stmt = b[start]
+    for i in sorted(controls):
+        stmt = b[i]
         need(len(stmt.targets) == 1 and isinstance(stmt.targets[0], ast.Name))
         key = stmt.targets[0].id
         need(key not in forbidden and key not in bindings)
-        bindings[key] = start
-        start += 1
-    outputs = {i for i in range(start, len(b))
-               if isinstance(b[i], ast.Expr) and method(b[i].value, ui) in OUTPUTS}
-    region = [i for i in range(start, len(b)) if i not in outputs]
-    need(start > 1 and region and outputs and len(b)-1 in outputs)
+        bindings[key] = i
+    outputs = {i for i, stmt in enumerate(b) if display_branch(stmt) or
+               (isinstance(stmt, ast.Expr) and method(stmt.value, ui) in OUTPUTS)}
+    region = [i for i in range(1, len(b)) if i not in outputs | controls]
+    need(controls and region and outputs)
     body = [b[i] for i in region]
     check_region(body, forbidden)
     scalars = check_shapes(body, bindings)
-    visible = set()
+    try:
+        seen = set()
+        for pos in sorted(controls):
+            call = b[pos].value
+            identity = _widget_id(call, method(call, ui))
+            need(identity not in seen, "duplicate widget identity")
+            seen.add(identity)
+        for pos in outputs:
+            need(check_output(b[pos], {ui}, {}) == ui)
+        sources = Bindings(tree).sources
+    except Unsupported as exc:
+        raise Decline(str(exc)) from exc
+    visible = {meta["disabled_by"] for meta in widget_specs.values() if "disabled_by" in meta}
+    need(visible <= scalars)
     for i in outputs:
-        reads = refs(b[i]) - {ui}
-        need(reads <= scalars)
+        reads = set(sources[i])
+        need(reads <= scalars, "non-scalar output dependency")
         visible.update(reads - set(bindings))
     need(visible)
-
-    import gast
-    import beniget
-    g = gast.parse(ast.unparse(tree))
-    need(len(g.body) == len(b))
-    owners = {id(n): i for i, stmt in enumerate(g.body) for n in gast.walk(stmt)}
-    du = beniget.DefUseChains()
-    du.visit(g)
-    ud = beniget.UseDefChains(du)
     edges = {}
     for i in region:
         stmt = b[i]
@@ -304,17 +295,11 @@ def plan(source, *, local_tree=None):
             defined = names(stmt.targets[0])
         need(len(set(defined)) == len(defined))
         need(not set(defined).intersection(set(bindings) | forbidden))
-        read = refs(stmt) - PURE
-        need(read <= set(bindings))
-        incoming = set()
-        for use in gast.walk(g.body[i]):
-            if isinstance(use, gast.Name) and isinstance(use.ctx, gast.Load):
-                for d in ud.chains.get(use, ()):
-                    parent = owners.get(id(d.node))
-                    if parent is not None and parent != i:
-                        incoming.add(parent)
-        need(incoming == {bindings[name] for name in read})
-        edges[i] = incoming
+        # Each use already points to its defining statement. Only check
+        # that it can be supplied in source order by this execution plan.
+        need(all(bindings.get(name) == pos and pos < i
+                 for name, pos in sources[i].items()), "unavailable input")
+        edges[i] = set(sources[i].values())
         bindings.update(dict.fromkeys(defined, i))
     # Only materialize live, input-dependent values. Keep constants and
     # single-use collections inside their consumer as before.
@@ -322,8 +307,8 @@ def plan(source, *, local_tree=None):
     for i in reversed(region):
         if i in live:
             live.update(edges[i])
-    need(set(region) <= live)
-    dynamic = set(range(1, start))
+    need(set(region) <= live, "unused calculation in region")
+    dynamic = set(controls)
     consumers = {}
     for i in region:
         for parent in edges[i]:
@@ -351,16 +336,29 @@ def plan(source, *, local_tree=None):
         need(isinstance(stmt, ast.Assign) and isinstance(stmt.targets[0], ast.Name))
         need(stmt.targets[0].id == key)
 
-    available = {i: key for key, i in bindings.items() if i < start}
+    available = {}
     used = set()
     replacements = {}
-    original = list(b[1:start])
-    src = [ast.unparse(s) for s in b[:start]]
-    for i in range(start, len(b)):
+    steps, statements, slots = [], [], {}
+
+    def emit(pos, kind, target, reads, adapter):
+        reads = tuple(sorted(reads))
+        need(all(key in slots for key in reads), "input unavailable at block boundary")
+        parents = tuple(slots[key] for key in reads)
+        if target is not None:
+            slots[target] = len(steps)
+            available[pos] = target
+        steps.append(Step(b[pos].lineno, kind, target, reads, parents))
+        statements.append((b[pos], adapter, ()))
+
+    for i in range(1, len(b)):
+        if i in controls:
+            need(not sources[i], "dynamic widget inputs")
+            emit(i, "widget", b[i].targets[0].id, (), ui)
+            continue
         if i in outputs:
-            need(refs(b[i]) <= set(available.values()) | {ui})
-            src.append(ast.unparse(b[i]))
-            original.append(b[i])
+            need(all(available.get(pos) == name for name, pos in sources[i].items()))
+            emit(i, "output", None, sources[i], ui)
             continue
         if i not in boundaries:
             continue
@@ -380,23 +378,21 @@ def plan(source, *, local_tree=None):
         for j in local:
             if isinstance(b[j], ast.FunctionDef) or isinstance(b[j].value, ast.Lambda):
                 continue
-            need(j not in used and not any(j < k < i for k in outputs | boundaries.keys()))
+            need(j not in used and not any(j < k < i for k in outputs | controls | boundaries.keys()))
         used.update(local)
-        replacements[len(original)] = (target, inputs, [b[j] for j in sorted(local)])
-        src.append(target + ' = ' + ' + '.join(inputs))
-        original.append(b[i])
-        available[i] = target
+        replacements[len(steps)] = (target, inputs, [b[j] for j in sorted(local)])
+        emit(i, "compute", target, inputs, None)
     need(used == set(region))
-    program = build_blocks(chr(10).join(src))
-    need(not program.fallback_reason)
-    graph = program.graph.to_dict()
+    program = assemble(Analysis(tuple(steps)), statements)
+    graph, tracked = tracked_exports(program, skip=replacements)
+    tracked_blocks = ast.parse(tracked).body
     graph['planner'] = 'advanced'
-    need(len(original) == len(program.blocks) == len(graph['nodes']))
+    annotate(graph, widget_specs)
     functions = []
-    for node, block, stmt in zip(graph['nodes'], program.blocks, original):
-        node['line'] = stmt.lineno
+    for node, block in zip(graph['nodes'], program.blocks):
+        node['line'] = (line_map or {}).get(node['line'], node['line'])
         if node['id'] not in replacements:
-            functions.append(block.source)
+            functions.append(ast.unparse(tracked_blocks[node["id"]]))
             continue
         target, inputs, local = replacements[node['id']]
         need(node['target'] == target and list(node['reads']) == inputs)

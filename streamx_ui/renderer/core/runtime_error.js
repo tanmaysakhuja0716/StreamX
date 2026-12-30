@@ -1,9 +1,45 @@
 import { classifyStreamXError } from './friendly_errors.js';
 import { debug } from '../debug_config.js';
-import { reportError, normalizeError } from './diagnostics.js';
+import { reportError } from './diagnostics.js';
+
+function locationLabel(frame) {
+    const label = frame.kind === "block" ? "Reactive block in" : "File";
+    return label + ' "' + frame.file + '", line ' + frame.line;
+}
+
+function appendLocation(wrapper, entry) {
+    const frames = entry.pythonFrames;
+    if (frames.length) {
+        const location = document.createElement("pre");
+        location.style.whiteSpace = "pre-wrap";
+        location.style.margin = "10px 0 0";
+        location.textContent = locationLabel(frames[0]);
+        wrapper.append(location);
+    }
+    if (!debug || (!frames.length && !entry.stack)) return;
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const trace = document.createElement("pre");
+    summary.textContent = frames.length ? "Python traceback and browser details" : "Browser details";
+    details.style.marginTop = "10px";
+    trace.style.whiteSpace = "pre-wrap";
+    const lines = [];
+    if (frames.length) {
+        lines.push("Mapped Python frames (most recent call last)");
+        for (const frame of [...frames].reverse()) {
+            lines.push("  " + locationLabel(frame));
+            if (frame.source) lines.push("    " + frame.source);
+        }
+    }
+    lines.push(entry.name + ": " + entry.message);
+    if (entry.stack) lines.push("", "Browser stack", entry.stack);
+    trace.textContent = lines.join("\n");
+    details.append(summary, trace);
+    wrapper.append(details);
+}
 
 export function renderRuntimeError(error) {
-    reportError(
+    const normalized = reportError(
         error,
         error?.name === "StreamXValidationError"
             ? "validation"
@@ -31,8 +67,6 @@ export function renderRuntimeError(error) {
                 ? "Invalid Streamlit Syntax"
                 : "StreamX Runtime Error"
         );
-
-    const normalized = normalizeError(error);
 
     const exceptionName =
         normalized.name === "py_TypeError"
@@ -72,7 +106,9 @@ export function renderRuntimeError(error) {
         });
 
         wrapper.setAttribute("role", "alert");
-        wrapper.append(heading, message, code);
+        wrapper.append(heading, message);
+        appendLocation(wrapper, normalized);
+        wrapper.append(code);
 
         if (debug) {
             console.error(
@@ -85,6 +121,7 @@ export function renderRuntimeError(error) {
     }
 
     wrapper.append(heading, message);
+    appendLocation(wrapper, normalized);
 
     return wrapper;
 }

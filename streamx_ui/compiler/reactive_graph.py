@@ -59,6 +59,7 @@ class DependencyGraph:
         """Export metadata only. No Python source or literal widget values."""
         return {
             "version": 1,
+            "dependencyEngine": "beniget",
             "fallback_reason": self.analysis.fallback_reason,
             "inputs": dict(self.inputs),
             "nodes": [

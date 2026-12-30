@@ -1,6 +1,7 @@
 from .hybrid.router import transform_hybrid_imports
 from .hybrid.bridge import generate_bridge_source
 from .unpacking_transformer import transform_unpacking
+from .browser_contexts import BrowserContexts, ExplicitFileReads, bind_open, mark_file_reads
 from .async_comprehensions import transform_async_comprehensions
 from .exception_transformer import transform_exception_operations
 from .legacy_imports import normalize_legacy_imports
@@ -34,7 +35,7 @@ from pathlib import Path
 
 
 
-def expand_page_files(source, base_dir, active=None):
+def expand_page_files(source, base_dir, active=None, locations=None):
     base_dir = Path(base_dir).resolve()
     active = set() if active is None else active
 
@@ -87,10 +88,10 @@ def expand_page_files(source, base_dir, active=None):
         if page_path in active:
             raise ValueError(f"Circular page reference: {first.value}")
 
+        page_text = page_path.read_text(encoding="utf-8")
         page_source = expand_page_files(
-            page_path.read_text(encoding="utf-8"),
-            base_dir,
-            active | {page_path}
+            locations.mark(page_text, page_path) if locations else page_text,
+            base_dir, active | {page_path}, locations
         )
 
         page_tree = ast.parse(prepare_source(page_source))
@@ -203,12 +204,14 @@ class RequestsTransformer(ast.NodeTransformer):
 
     METHODS = {
         "get", "post", "put", "patch",
-        "delete", "head", "options", "request"
+        "delete", "head", "options", "request", "get_many", "request_many",
+        "query", "stream"
     }
 
     def __init__(self, aliases):
         self.aliases = aliases
         self.http_sessions = set()
+        self.http_responses = set()
         self.async_functions = set()
         self.async_modules = {}
         self.imported_classes = {}
@@ -223,7 +226,7 @@ class RequestsTransformer(ast.NodeTransformer):
         return (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
-            and node.func.attr in {"Session", "session"}
+            and node.func.attr in {"Session", "session", "Client", "AsyncClient"}
             and isinstance(node.func.value, ast.Name)
             and node.func.value.id in self.aliases
         )
@@ -240,7 +243,7 @@ class RequestsTransformer(ast.NodeTransformer):
 
             for node in nodes:
 
-                if isinstance(node, ast.With):
+                if isinstance(node, (ast.With, ast.AsyncWith)):
                     for item in node.items:
                         if (
                             item.optional_vars is not None
@@ -277,10 +280,31 @@ class RequestsTransformer(ast.NodeTransformer):
             if previous == self.http_sessions:
                 break
 
+        for node in nodes:
+            if isinstance(node, (ast.Assign, ast.AnnAssign)):
+                expr = node.value
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            elif isinstance(node, ast.withitem) and node.optional_vars is not None:
+                expr, targets = node.context_expr, [node.optional_vars]
+            else:
+                continue
+            if isinstance(expr, ast.Await):
+                expr = expr.value
+            if not (isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute)):
+                continue
+            owner = expr.func.value
+            if (expr.func.attr in self.METHODS | {"send"}
+                    and (ast.unparse(owner) in self.aliases | self.http_sessions
+                         or self.is_session_constructor(owner))):
+                self.http_responses.update(ast.unparse(t) for t in targets)
+
     def is_async_call(self, node):
 
         if not isinstance(node, ast.Call):
             return False
+
+        if getattr(node, "_sx_file", False):
+            return True
 
         if isinstance(node.func, ast.Name):
             return node.func.id in self.async_functions
@@ -291,7 +315,10 @@ class RequestsTransformer(ast.NodeTransformer):
         receiver = node.func.value
         method = node.func.attr
 
-        if method in self.METHODS or method == "send":
+        if method in {"read", "aread", "aclose"} and ast.unparse(receiver) in self.http_responses:
+            return True
+
+        if method in self.METHODS or method in {"send", "aclose"}:
             if (
                 ast.unparse(receiver) in self.http_sessions
                 or self.is_session_constructor(receiver)
@@ -348,7 +375,8 @@ class RequestsTransformer(ast.NodeTransformer):
             and isinstance(node.iter, ast.Call)
             and isinstance(node.iter.func, ast.Attribute)
             and node.iter.func.attr in {
-                "iter_content", "iter_lines"
+                "iter_content", "iter_lines", "iter_text", "iter_bytes", "iter_raw",
+                "aiter_lines", "aiter_bytes", "aiter_text", "aiter_raw"
             }
         )
 
@@ -545,7 +573,8 @@ finally:
                 return False
 
             if (
-                self.is_async_call(node)
+                isinstance(node, ast.Await)
+                or self.is_async_call(node)
                 or self.is_stream_loop(node)
             ):
                 return True
@@ -568,6 +597,7 @@ finally:
 
     def discover(self, statements):
 
+        mark_file_reads(statements)
         self.discover_sessions(statements)
 
 
@@ -760,7 +790,7 @@ finally:
 
         node.body = [
             self.visit(statement)
-            if isinstance(statement, ast.FunctionDef)
+            if isinstance(statement, (ast.FunctionDef, ast.AsyncFunctionDef))
             else statement
             for statement in node.body
         ]
@@ -770,12 +800,65 @@ finally:
         return node
 
     def visit_AsyncFunctionDef(self, node):
-        return node
+        # Explicit async code owns its awaits. Only lower HTTP iterator/context
+        # syntax that Transcrypt cannot directly execute on the browser facade.
+        node = ExplicitFileReads().visit(node)
+        if not self.aliases:
+            return node
+        owner = self
+
+        class AsyncHTTP(ast.NodeTransformer):
+            def visit_AsyncFor(self, loop):
+                if (isinstance(loop.iter, ast.Call) and isinstance(loop.iter.func, ast.Attribute)
+                        and loop.iter.func.attr in {"aiter_bytes", "aiter_text", "aiter_lines", "aiter_raw"}):
+                    loop = ast.copy_location(ast.For(target=loop.target, iter=loop.iter, body=loop.body,
+                                                      orelse=loop.orelse, type_comment=None), loop)
+                    return owner.visit_For(loop)
+                return self.generic_visit(loop)
+
+            def visit_AsyncWith(self, stmt):
+                if not all(isinstance(i.context_expr, ast.Call)
+                           and isinstance(i.context_expr.func, ast.Attribute)
+                           and i.context_expr.func.attr in {"AsyncClient", "stream"}
+                           and ast.unparse(i.context_expr.func.value) in owner.aliases | owner.http_sessions
+                           for i in stmt.items):
+                    return self.generic_visit(stmt)
+                stmt = self.generic_visit(stmt)
+                body = stmt.body
+                for item in reversed(stmt.items):
+                    target = "_sx_async_context_" + uuid.uuid4().hex
+                    setup = ast.parse(f"""
+{target} = None
+{target}_entered = await {target}.__aenter__()
+try:
+    pass
+finally:
+    await {target}.__aexit__(None, None, None)
+""").body
+                    value = item.context_expr
+                    if value.func.attr == "stream":
+                        value = ast.Await(value=value)
+                    setup[0].value = value
+                    if item.optional_vars is not None:
+                        body = [ast.Assign(targets=[item.optional_vars],
+                                           value=ast.Name(id=target + "_entered", ctx=ast.Load())), *body]
+                    setup[-1].body = body
+                    body = [ast.copy_location(n, stmt) for n in setup]
+                return body
+
+        previous = self.changed
+        try:
+            return AsyncHTTP().visit(node)
+        finally:
+            self.changed = previous
 
     def visit_Lambda(self, node):
         return node
 
     def visit_Await(self, node):
+        self.changed = True
+        if isinstance(node.value, ast.Call):
+            bind_open(node.value)
         return node
 
     def visit_Call(self, node):
@@ -783,6 +866,7 @@ finally:
         node = self.generic_visit(node)
 
         if self.is_async_call(node):
+            bind_open(node)
 
             self.changed = True
 
@@ -908,10 +992,32 @@ class AsyncArgumentNormalizer(ast.NodeTransformer):
 
             class ChainedAwaitFinder(ast.NodeTransformer):
 
+                # Never hoist a read from a branch which might be skipped.
+                def visit_IfExp(self, node):
+                    node.test = self.visit(node.test)
+                    return node
+
+                def visit_BoolOp(self, node):
+                    node.values[0] = self.visit(node.values[0])
+                    return node
+
+                def visit_Call(self, node):
+                    node = self.generic_visit(node)
+                    if not isinstance(node.func, ast.Attribute):
+                        return node
+                    # Nested methods also create synchronous wrappers.
+                    for i, arg in enumerate(node.args):
+                        if isinstance(arg, ast.Await):
+                            name = "_sx_file_arg_" + uuid.uuid4().hex
+                            result.append(ast.Assign(
+                                targets=[ast.Name(id=name, ctx=ast.Store())], value=arg))
+                            node.args[i] = ast.Name(id=name, ctx=ast.Load())
+                    return node
+
                 def visit_Attribute(self, node):
                     node = self.generic_visit(node)
 
-                    if isinstance(node.value, ast.Await):
+                    if any(isinstance(n, ast.Await) for n in ast.walk(node.value)):
                         name = "_streamx_chain_" + uuid.uuid4().hex
 
                         result.append(ast.Assign(
@@ -931,17 +1037,21 @@ class AsyncArgumentNormalizer(ast.NodeTransformer):
             if isinstance(statement, (ast.Return, ast.Assign, ast.Expr)):
                 statement = ChainedAwaitFinder().visit(statement)
 
-
-            if (
-                isinstance(statement, ast.Expr)
-                and isinstance(statement.value, ast.Call)
-            ):
-
+            if isinstance(statement, (ast.Expr, ast.Assign, ast.Return)):
                 call = statement.value
+                if isinstance(call, ast.Await):
+                    call = call.value
+                if not isinstance(call, ast.Call):
+                    result.append(statement)
+                    continue
 
                 for index, arg in enumerate(call.args):
 
-                    if isinstance(arg, ast.Await):
+                    # Transcrypt wraps method calls in a synchronous JS function.
+                    # Evaluate nested reads such as write(len(await read_bytes(f)))
+                    # in the surrounding async scope before entering that wrapper.
+                    if (not isinstance(arg, ast.Starred)
+                            and any(isinstance(n, ast.Await) for n in ast.walk(arg))):
 
                         self.counter += 1
                         name = "_streamx_async_" + uuid.uuid4().hex
@@ -965,7 +1075,7 @@ class AsyncArgumentNormalizer(ast.NodeTransformer):
 
                 for keyword in call.keywords:
 
-                    if isinstance(keyword.value, ast.Await):
+                    if any(isinstance(n, ast.Await) for n in ast.walk(keyword.value)):
 
                         self.counter += 1
                         name = "_streamx_async_" + uuid.uuid4().hex
@@ -1059,11 +1169,11 @@ def prepare_module_http(source, async_exports):
             remaining = []
 
             for alias in node.names:
-                if alias.name == "requests":
+                if alias.name in {"requests", "httpx2"}:
                     name = alias.asname or alias.name
 
                     body.extend(ast.parse(
-                        f"{name} = _streamx_http_bridge()"
+                        f"{name} = _streamx_http_bridge({alias.name!r})"
                     ).body)
                 else:
                     remaining.append(alias)
@@ -1078,9 +1188,9 @@ def prepare_module_http(source, async_exports):
 
     if aliases:
         getter = ast.parse(
-            "def _streamx_http_bridge():\n"
+            "def _streamx_http_bridge(kind):\n"
             "    __pragma__('js', '{}', "
-            "'var bridge = globalThis.__streamx_requests; bridge.configureExceptions(Exception, __class__); bridge.configurePythonTypes(dict); return bridge;')"
+            "'var bridge = globalThis[\"__streamx_\" + arguments[0]]; bridge.configureExceptions(Exception, __class__); bridge.configurePythonTypes(dict); return bridge;')"
         ).body[0]
 
         index = 0
@@ -1102,6 +1212,7 @@ def prepare_module_http(source, async_exports):
 
         tree.body.insert(index, getter)
 
+    tree = BrowserContexts().visit(tree)
     tree = transform_unpacking(tree)
     tree = transform_async_comprehensions(tree)
     tree = AsyncArgumentNormalizer().visit(tree)
@@ -1270,12 +1381,12 @@ def prepare_source(source, async_exports=None):
                         ).body[0]
                     )
 
-                elif alias.name == "requests":
-                    name = alias.asname or "requests"
+                elif alias.name in {"requests", "httpx2"}:
+                    name = alias.asname or alias.name
 
                     body.append(
                         ast.parse(
-                            f"{name} = __streamx_requests"
+                            f"{name} = __streamx_{alias.name}"
                         ).body[0]
                     )
                 elif alias.name in ("math", "random"):
@@ -1319,7 +1430,7 @@ def prepare_source(source, async_exports=None):
         for node in tree.body
         if isinstance(node, ast.Import)
         for alias in node.names
-        if alias.name == "requests"
+        if alias.name in {"requests", "httpx2"}
     }
 
     transformer = RequestsTransformer(request_aliases)
@@ -1376,6 +1487,7 @@ def prepare_source(source, async_exports=None):
         )
 
 
+    runner = BrowserContexts().visit(runner)
     runner = transform_unpacking(runner)
     runner = transform_async_comprehensions(runner)
     runner = AsyncArgumentNormalizer().visit(runner)
@@ -1427,7 +1539,7 @@ def normalize_enumerate(source):
 
 
 def compile_browser_app(
-    source, renderer, base_dir=None, app_file=None
+    source, renderer, base_dir=None, app_file=None, *, locations=None
 ):
     started = time.perf_counter()
 
@@ -1472,22 +1584,26 @@ def compile_browser_app(
     )
 
     from .reactive_entry import advanced_enabled
-    planner_key = ""
-    if advanced_enabled():
-        from importlib.metadata import PackageNotFoundError, version as dist_version
-        try:
-            planner_key = "\n# Advanced: " + dist_version("beniget") + "/" + dist_version("gast")
-        except PackageNotFoundError:
-            planner_key = "\n# Advanced: unavailable"
-        from hashlib import sha256
-        cache_key = sha256((cache_key + planner_key).encode()).hexdigest()
+    from importlib.metadata import PackageNotFoundError, version as dist_version
+    from hashlib import sha256
+    try:
+        versions = dist_version("beniget") + "/" + dist_version("gast")
+    except PackageNotFoundError:
+        versions = "unavailable"
+    planner_key = f"\n# Bindings: {versions} advanced={advanced_enabled()}"
+    cache_key = sha256((cache_key + planner_key).encode()).hexdigest()
 
     build = 'build_' + uuid.uuid4().hex
     output = renderer / 'transcrypt_builds' / build
 
     output.parent.mkdir(exist_ok=True)
 
-    if restore_build(cache_key, output):
+    if locations:
+        # Never reuse a production build for a diagnostic run or vice versa.
+        # Debug excerpts stay in the temporary development renderer.
+        from hashlib import sha256
+        cache_key = sha256((cache_key + ":locations-v1").encode()).hexdigest()
+    if not (locations and locations.debug) and restore_build(cache_key, output):
         elapsed = (time.perf_counter() - started) * 1000
 
         print(f"StreamX: Compiler cache HIT | {elapsed:.2f} ms")
@@ -1499,7 +1615,12 @@ def compile_browser_app(
     # Capture the directive and original line numbers before AST rewrites.
     from .reactive_entry import reactive_exports
     reactive_source = reactive_exports(source, local_files=(base_dir, entry_file, reachable_files))
-    source = expand_page_files(source, base_dir)
+    original_source = None
+    # Page discovery can synthesize a main module. Only real files carry locations.
+    if locations and entry_file.is_file() and source == entry_file.read_text(encoding="utf-8"):
+        original_source = source
+        source = locations.mark(source, entry_file)
+    source = expand_page_files(source, base_dir, locations=locations)
 
     source, hybrid_modules = transform_hybrid_imports(normalize_submodule_calls(source, packages.get("vfs", {})), hybrid_import_names)
 
@@ -1559,6 +1680,8 @@ def compile_browser_app(
                 encoding="utf-8"
             )
 
+            if locations and module_path.resolve() != entry_file:
+                module_source = locations.mark(module_source, module_path)
             module_source = normalize_module_imports(
                 module_source, relative
             )
@@ -1594,12 +1717,15 @@ def compile_browser_app(
         entry_prefix = (
             "__pragma__('js', '{}', "
             "'var __streamx_adapter; "
+            "var __streamx_httpx2 = globalThis.__streamx_httpx2; __streamx_httpx2.configureExceptions(Exception, __class__); __streamx_httpx2.configurePythonTypes(dict); "
             "var __streamx_requests = globalThis.__streamx_requests; __streamx_requests.configureExceptions(Exception, __class__); globalThis.__streamx_python_exception = Exception; __streamx_requests.configurePythonTypes(dict); "
             "var __streamx_json = globalThis.__streamx_json; __streamx_json.configurePythonTypes(dict, ValueError, __class__); var __streamx_math = globalThis.__streamx_math; __streamx_math.configurePythonTypes(ValueError); var __streamx_random = globalThis.__streamx_random; __streamx_random.configurePythonTypes(ValueError, IndexError);')\n"
         )
         prepared = normalize_enumerate(prepare_source(source, async_exports))
 
         def compile_variant(extra):
+            if original_source is not None:
+                extra = locations.blocks(extra, original_source, entry_file)
             entry.write_text(
                 entry_prefix + transform_exception_operations(prepared + extra),
                 encoding="utf-8"
@@ -1658,10 +1784,27 @@ def compile_browser_app(
             raise
 
 
+    if locations:
+        locations.finish(output)
+
     if packages.get("vfs"):
         packages["vfs"]["$timestamp"] = int(cache_key[:12], 16)
 
+    # Collect imports before rewriting, including imports in reachable helpers.
+    http_clients = set()
+    for text in validation_sources.values():
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                names = [node.module or ""]
+            else:
+                continue
+            http_clients.update(name.split(".")[0] for name in names
+                                if name.split(".")[0] in {"requests", "httpx2"})
+
     hybrid_config = {
+        "http_clients": sorted(http_clients),
         "packages": packages,
         "enabled": bool(hybrid_modules),
         "modules": sorted(hybrid_modules),
@@ -1680,7 +1823,8 @@ def compile_browser_app(
         )
 
     try:
-        save_build(cache_key, output)
+        if not (locations and locations.debug):
+            save_build(cache_key, output)
     except OSError as error:
         print(f"StreamX: Cache warning: {error}")
 

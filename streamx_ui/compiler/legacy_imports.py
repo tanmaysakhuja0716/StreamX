@@ -4,7 +4,10 @@ LEGACY_LIBRARIES = {
     "math",
     "random",
     "json",
-    "requests"
+    "requests",
+    "httpx2",
+    "requests.exceptions", "requests.auth", "requests.utils",
+    "requests.hooks", "requests.structures", "requests.cookies"
 }
 
 
@@ -19,14 +22,14 @@ class LegacyImportTransformer(ast.NodeTransformer):
             and node.id in self.bindings
         ):
             module, member = self.bindings[node.id]
+            base = ast.Name(id=module, ctx=ast.Load())
+            for attr in member.split(".")[:-1]:
+                base = ast.Attribute(value=base, attr=attr, ctx=ast.Load())
 
             return ast.copy_location(
                 ast.Attribute(
-                    value=ast.Name(
-                        id=module,
-                        ctx=ast.Load()
-                    ),
-                    attr=member,
+                    value=base,
+                    attr=member.split(".")[-1],
                     ctx=ast.Load()
                 ),
                 node
@@ -58,7 +61,7 @@ def normalize_legacy_imports(source):
             body.append(node)
             continue
 
-        module = node.module
+        module, _, submodule = node.module.partition(".")
 
         if module not in aliases:
             name = "_sx_legacy_" + module
@@ -90,7 +93,7 @@ def normalize_legacy_imports(source):
 
             bindings[name] = (
                 aliases[module],
-                alias.name
+                (submodule + "." if submodule else "") + alias.name
             )
 
     if not bindings:

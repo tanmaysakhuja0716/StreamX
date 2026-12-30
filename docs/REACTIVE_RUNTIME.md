@@ -1,6 +1,6 @@
 # Reactive execution
 
-StreamX 0.6.0 analyzes apps automatically during development and production
+StreamX 0.7.0 analyzes apps automatically during development and production
 builds. Save this example as `app.py` and run `streamx run app.py`.
 
 ```python
@@ -139,3 +139,10 @@ calculation or the HTTP request. Times measure input event to DOM update.
 These figures include differences in scheduling delays. They measure
 unrelated edits on one device. They do not measure initial load, server
 throughput or the time to complete a required request.
+
+## Updates in v0.7.0
+
+### Selective updates
+
+- Expanded Beniget-based dependency tracking for supported widget inputs, button conditions and callbacks.
+- Supported HTTP reads can skip a new request when an unrelated input changes. Applications outside the supported patterns continue to use full reruns.

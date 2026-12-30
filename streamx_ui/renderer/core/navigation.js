@@ -1,11 +1,17 @@
 import {
     readRoute,
-    navigateRoute
+    navigateRoute,
+    routeURL
 } from "./router.js";
+import { compileRoutes, matchRoute } from "./route_patterns.js";
+import { jsonBridge } from "./json.js";
 
 export function createNavigation(root, sessionState, rerun) {
     let registeredPages = [];
     let currentPage = null;
+    let routes = [];
+    let currentPath = "";
+    let currentParams = {};
     let activePage = null;
     let navigationCreated = false;
 
@@ -59,30 +65,41 @@ export function createNavigation(root, sessionState, rerun) {
             visibility,
             title,
             icon: options.icon || "",
-            default: options.default === true,
+            default: (options.default ?? options.py_default) === true,
             source: options._streamx_source ?? null,
             url_path: urlPath
         };
     }
 
-    function resolvePage(target) {
-        return registeredPages.find(p =>
-            p === target ||
-            p.fn === target?.fn ||
-            p.fn === target ||
-            p.source === target ||
-            p.url_path === target
-        );
+    function resolveTarget(target) {
+        // A registered page object or file reference keeps its legacy meaning.
+        let page = registeredPages.find(p => p === target);
+        if (!page && typeof target === "string") {
+            page = registeredPages.find(p => p.source === target || p.url_path === target);
+            if (!page) {
+                if (/[{}]/.test(target)) return null;
+                return matchRoute(routes, target);
+            }
+        }
+        if (!page && target) {
+            page = registeredPages.find(p => p.fn === target || p.fn === target.fn);
+        }
+        if (!page) return null;
+        if (page.dynamic) {
+            throw new Error("Supply a concrete path for " + page.url_path);
+        }
+        return {page, path: page.route};
     }
 
     function pageLink(target, options = {}) {
-        const page = resolvePage(target);
+        const resolved = resolveTarget(target);
+        if (!resolved) return null;
+        const {page, path} = resolved;
+        const anchor = page.dynamic && options.disabled !== true;
+        const link = document.createElement(anchor ? "a" : "button");
+        if (anchor) link.href = routeURL(path);
+        else link.type = "button";
 
-        if (!page) return null;
-
-        const link = document.createElement("button");
-
-        link.type = "button";
         link.className = "streamx-page-link";
 
         link.textContent = [
@@ -96,12 +113,17 @@ export function createNavigation(root, sessionState, rerun) {
             link.title = String(options.help);
         }
 
-        if (page === currentPage) {
+        if (page === currentPage && path === currentPath) {
             link.setAttribute("aria-current", "page");
         }
 
-        link.addEventListener("click", () => {
-            navigateRoute(page.route);
+        link.addEventListener("click", event => {
+            if (anchor) {
+                if (event.defaultPrevented || event.button !== 0 ||
+                    event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+            }
+            navigateRoute(path);
             rerun();
         });
 
@@ -109,19 +131,11 @@ export function createNavigation(root, sessionState, rerun) {
     }
 
     function switchPage(target) {
-        const page = registeredPages.find(p =>
-            p === target ||
-            p.fn === target?.fn ||
-            p.fn === target ||
-            p.source === target ||
-            p.url_path === target
-        );
-
-        if (!page) {
+        const resolved = resolveTarget(target);
+        if (!resolved) {
             throw new Error("Page not found: " + target);
         }
-
-            navigateRoute(page.route);
+        if (!navigateRoute(resolved.path)) return;
 
         const error = new Error("Switch page");
         error.streamxControl = "rerun";
@@ -160,36 +174,16 @@ export function createNavigation(root, sessionState, rerun) {
             throw new Error("Only one default page is allowed");
         }
 
-        for (const page of pages) {
-            if (
-                typeof page.url_path !== "string" ||
-                !page.url_path.trim() ||
-                /[\\/\\\\?#%]/.test(page.url_path) ||
-                page.url_path === "." ||
-                page.url_path === ".."
-            ) {
-                throw new Error("Invalid page URL path");
-            }
-        }
-
         registeredPages = pages;
-
-        const defaultPage =
-            pages.find(p => p.default) || pages[0];
-
-        for (const page of pages) {
-            page.route = page === defaultPage
-                ? ""
-                : page.url_path;
-        }
+        const defaultPage = pages.find(p => p.default) || pages[0];
+        routes = compileRoutes(pages, defaultPage);
 
         const requestedRoute = readRoute();
-
-        const matchedPage = pages.find(
-            p => p.route === requestedRoute
-        );
-
+        const match = matchRoute(routes, requestedRoute);
+        const matchedPage = match?.page;
         const selected = matchedPage || defaultPage;
+        currentPath = match?.path ?? "";
+        currentParams = match?.params ?? {};
 
         if (!matchedPage) {
             navigateRoute(defaultPage.route, true);
@@ -198,7 +192,7 @@ export function createNavigation(root, sessionState, rerun) {
 
             notice.setAttribute("role", "alert");
             notice.textContent =
-                "Page not found: /" + requestedRoute +
+                "Page not found: /" + (requestedRoute ?? "[invalid path]") +
                 ". Redirected to the default page.";
 
             root.appendChild(notice);
@@ -229,7 +223,7 @@ export function createNavigation(root, sessionState, rerun) {
                 if (!Array.isArray(items)) continue;
 
                 const visibleItems = items.filter(
-                    page => page.visibility !== "hidden"
+                    page => !page.dynamic && page.visibility !== "hidden"
                 );
 
                 if (!visibleItems.length) continue;
@@ -303,7 +297,7 @@ export function createNavigation(root, sessionState, rerun) {
         return {
             title: selected.title,
             icon: selected.icon,
-            url_path: selected.route,
+            url_path: currentPath,
             fn: selected.fn,
             source: selected.source,
 
@@ -313,7 +307,9 @@ export function createNavigation(root, sessionState, rerun) {
                 }
 
                 executed = true;
-                activePage = selected;
+                activePage = selected.dynamic
+                    ? {...selected, url_path: currentPath}
+                    : selected;
 
                 try {
                     return await selected.fn();
@@ -329,6 +325,8 @@ export function createNavigation(root, sessionState, rerun) {
         navigation,
         switchPage,
         pageLink,
+        getRouteParams: () => jsonBridge.loads(JSON.stringify(currentParams)),
+        getRoutePath: () => "/" + currentPath,
         getCurrentPage: () => currentPage,
         getActivePage: () => activePage
     };

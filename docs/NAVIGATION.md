@@ -88,3 +88,9 @@ a nested page URL may return a 404 response.
 
 See [Deployment](DEPLOYMENT.md) for root and
 subdirectory hosting.
+
+## Updates in v0.7.0
+
+### Dynamic paths
+
+- Use a route such as `tickets/{ticket_id:int}` with `st.Page`. Read the current path with `st.route_path` and captured values with `st.route_params`. See `examples/dynamic_routes`.

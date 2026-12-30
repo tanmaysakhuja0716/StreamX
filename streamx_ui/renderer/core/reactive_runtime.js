@@ -3,7 +3,12 @@
  * No DOM access. The caller supplies initial widget readers and receives
  * buffered output descriptions. Rebuild on any source or graph change.
  */
-const outputMethods = ["write", "text", "title", "header", "subheader", "caption"];
+const outputMethods = [
+    "write", "text", "title", "header", "subheader", "caption", "success",
+    "info", "warning", "error", "metric", "markdown", "divider",
+    "badge", "code", "latex", "space", "progress", "image", "link_button",
+    "set_page_config"
+];
 
 function scalar(value) {
     if (value === null || ["number", "string", "boolean"].includes(typeof value)) {
@@ -47,6 +52,26 @@ function prepareGraph(graph, functions) {
     return { nodes, inputs };
 }
 
+// Keep the Transcrypt keyword marker so the adapter can use its normal
+// argument unpacking and validation. Widget and computation values stay scalar.
+function captureArguments(values) {
+    const last = values[values.length - 1];
+    if (last !== null && typeof last === "object" &&
+            Object.prototype.hasOwnProperty.call(last, "__kwargtrans__")) {
+        const options = Object.create(null);
+        for (const [key, value] of Object.entries(last)) {
+            if (key === "constructor" || key === "__kwargtrans__") continue;
+            if (key.startsWith("__") || key === "prototype") {
+                throw new TypeError("Invalid output option");
+            }
+            options[key] = scalar(value);
+        }
+        options.__kwargtrans__ = null;
+        return Object.freeze([...values.slice(0, -1).map(scalar), Object.freeze(options)]);
+    }
+    return Object.freeze(values.map(scalar));
+}
+
 function captureOutput(node, args) {
     const records = [];
     const adapter = Object.create(null);
@@ -58,7 +83,7 @@ function captureOutput(node, args) {
     for (const method of outputMethods) {
         adapter[method] = (...values) => {
             records.push(Object.freeze({
-                id: node.id, method, args: Object.freeze(values.map(scalar))
+                id: node.id, method, args: captureArguments(values)
             }));
         };
     }
@@ -122,7 +147,9 @@ export function createReactiveRuntime(graph, functions) {
                 } else {
                     scalar(value);
                 }
-                if (!initial && Object.is(values.get(id), value)) return;
+                // Two clicks are two distinct events even when both read true.
+                if (!initial && Object.is(values.get(id), value) &&
+                    !(nodes[id].pulse && value === true)) return;
                 staged.set(id, value);
                 for (const child of nodes[id].children) {
                     if (!active.has(child) || active.get(child).has(id)) dirty.add(child);

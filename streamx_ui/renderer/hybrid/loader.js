@@ -1,3 +1,4 @@
+import { loadHTTP } from '../core/http_adapter.js';
 import { debug } from '../debug_config.js';
 let initialization = null;
 
@@ -31,6 +32,7 @@ async function initialize(entry) {
     }
 
     const config = await response.json();
+    await loadHTTP(config.http_clients || []);
 
     if (!config.enabled) {
         globalThis.__streamx_hybrid = {

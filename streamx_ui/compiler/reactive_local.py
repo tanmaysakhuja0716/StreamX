@@ -13,7 +13,7 @@ def imports(stmt):
         yield alias.name, (stmt.module, alias.name)
 
 
-def local_plan(source, base_dir, entry_file, reachable):
+def local_plan(source, base_dir, entry_file, reachable, *, widget_specs=None, line_map=None):
     root = Path(base_dir).resolve()
     entry = Path(entry_file).resolve()
     allowed = {Path(p).resolve() for p in reachable} - {entry}
@@ -105,4 +105,4 @@ def local_plan(source, base_dir, entry_file, reachable):
         split += 1
     # Only the analysis copy changes. Normal runApp retains its imports.
     tree.body = [ui_import] + app[:split] + ordered + app[split:]
-    return plan(source, local_tree=tree)
+    return plan(source, local_tree=tree, widget_specs=widget_specs, line_map=line_map)

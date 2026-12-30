@@ -1,3 +1,5 @@
+import { pythonFrames } from './python_locations.js';
+
 const history = [];
 
 const MAX_HISTORY = 100;
@@ -70,7 +72,8 @@ export function reportError(error, category = "runtime") {
         id: ++sequence,
         timestamp: new Date().toISOString(),
         category,
-        ...normalized
+        ...normalized,
+        pythonFrames: pythonFrames(error, normalized.stack)
     };
 
     history.push(entry);

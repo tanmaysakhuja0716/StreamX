@@ -3,7 +3,7 @@
 The hybrid runtime extends StreamX's Python compatibility
 through a combination of Transcrypt and Brython.
 
-StreamX 0.6.0 includes the hybrid Python runtime.
+StreamX 0.7.0 includes the hybrid Python runtime.
 
 ## Architecture
 

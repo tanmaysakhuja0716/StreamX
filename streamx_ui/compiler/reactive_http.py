@@ -9,7 +9,7 @@ def method(call, owner):
         return call.func.attr
 
 
-def projection(node, response):
+def projection(node, response, batch_size=0):
     path = []
     while isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
         key = node.slice.value
@@ -17,19 +17,31 @@ def projection(node, response):
             raise Unsupported("unsupported response index")
         path.insert(0, key)
         node = node.value
-    if method(node, response) == "json" and not node.args and not node.keywords:
-        return ["json", path]
-    if (not path and isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
-            and node.value.id == response and node.attr in ("status_code", "text", "ok")):
-        return [node.attr, []]
-    raise Unsupported("HTTP response must be displayed directly")
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "json" and not node.args and not node.keywords):
+        owner, field = node.func.value, "json"
+    elif (not path and isinstance(node, ast.Attribute)
+          and node.attr in ("status_code", "text", "ok")):
+        owner, field = node.value, node.attr
+    else:
+        raise Unsupported("HTTP response must be displayed directly")
+    part = [field, path]
+    if batch_size:
+        if not (isinstance(owner, ast.Subscript) and isinstance(owner.slice, ast.Constant)
+                and type(owner.slice.value) is int and 0 <= owner.slice.value < batch_size):
+            raise Unsupported("get_many needs a fixed, in-range response index")
+        part.append(owner.slice.value)
+        owner = owner.value
+    if not isinstance(owner, ast.Name) or owner.id != response:
+        raise Unsupported("expected a direct response reference")
+    return part
 
 
 def lower_http(source):
-    if "requests" not in source:
+    if "requests" not in source and "httpx2" not in source:
         return None
     tree = ast.parse(source)
-    ui = http = None
+    ui = http = library = None
     bodies, lines, specs, labels, responses = [], {}, {}, set(), set()
     bound = {x.id for x in ast.walk(tree) if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
 
@@ -48,19 +60,27 @@ def lower_http(source):
         response = req.targets[0].id
         call = req.value
         verb = method(call, http)
-        if verb not in ("get", "post", "put", "patch", "delete") or len(call.args) != 1:
+        if verb not in ("get", "get_many", "post", "put", "patch", "delete") or len(call.args) != 1:
             raise Unsupported("unsupported HTTP call")
-        if verb != "get" and button is None:
+        if verb not in ("get", "get_many") and button is None:
             raise Unsupported("automatic writes require ordinary execution")
         if response in responses or sum(isinstance(n, ast.Name) and n.id == response
                 and isinstance(n.ctx, ast.Store) for n in ast.walk(tree)) != 1:
             raise Unsupported("response name reused")
         responses.add(response)
         args = list(call.args)
+        batch_size = 0
+        if verb == "get_many":
+            if not isinstance(args[0], (ast.List, ast.Tuple)) or not args[0].elts:
+                raise Unsupported("reactive get_many needs an explicit nonempty URL list")
+            args = list(args[0].elts)
+            batch_size = len(args)
+        if len(set(kw.arg for kw in call.keywords)) != len(call.keywords):
+            raise Unsupported("duplicate HTTP argument")
         fields = []
         for kw in call.keywords:
             if kw.arg in ("headers", "params", "json") and isinstance(kw.value, ast.Dict):
-                if kw.arg == "json" and verb == "get":
+                if kw.arg == "json" and verb in ("get", "get_many"):
                     raise Unsupported("GET body")
                 keys = []
                 for k in kw.value.keys:
@@ -69,8 +89,8 @@ def lower_http(source):
                     keys.append(k.value)
                 fields.append([kw.arg, keys])
                 args.extend(kw.value.values)
-            elif kw.arg == "timeout":
-                fields.append(["timeout", None])
+            elif kw.arg in {"timeout", "credentials"} or (batch_size and kw.arg == "max_concurrency"):
+                fields.append([kw.arg, None])
                 args.append(kw.value)
             else:
                 raise Unsupported("unsupported HTTP options")
@@ -79,12 +99,16 @@ def lower_http(source):
             if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
                 parts.append(["label", arg.value])
             else:
-                parts.append(projection(arg, response))
+                parts.append(projection(arg, response, batch_size))
         if not any(part[0] != "label" for part in parts):
             raise Unsupported("missing response display")
         display.value.args = args
         pos = emit(display, line)
         specs[pos] = dict(method=verb, button=button, fields=fields, parts=parts)
+        if library == "httpx2":
+            specs[pos]["library"] = library
+        if batch_size:
+            specs[pos]["batchSize"] = batch_size
 
     seq = iter(tree.body)
     for stmt in seq:
@@ -95,7 +119,10 @@ def lower_http(source):
             name = item.asname or item.name
             if name in bound or name in (ui, http):
                 raise Unsupported("shadowed import")
-            if item.name == "requests":
+            if item.name in {"requests", "httpx2"}:
+                if http is not None:
+                    raise Unsupported("multiple HTTP clients require ordinary execution")
+                library = item.name
                 http = name
                 continue
             if item.name in ("streamx", "streamlit"):

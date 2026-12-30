@@ -171,3 +171,20 @@ retain their respective upstream licenses.
 Application developers are responsible for
 reviewing redistribution requirements for
 their selected dependencies.
+
+<!-- StreamX HTTP ports -->
+## Browser HTTP ports
+
+StreamX adapts selected Requests and HTTPX2 code for browser execution.
+The generated modules include a Transcrypt runtime, browser transport
+changes and streaming support. They also include code from noble-hashes.
+The upstream projects retain their original licenses.
+
+- [requests](https://github.com/psf/requests)
+  - streamx_ui/renderer/vendor/licenses/requests-LICENSE.txt
+  - streamx_ui/renderer/vendor/licenses/requests-NOTICE.txt
+- [httpx2](https://github.com/pydantic/httpx2)
+  - streamx_ui/renderer/vendor/licenses/httpx2-LICENSE.txt
+- [noble-hashes](https://github.com/paulmillr/noble-hashes)
+  - streamx_ui/renderer/vendor/licenses/noble-hashes-LICENSE.txt
+<!-- End StreamX HTTP ports -->

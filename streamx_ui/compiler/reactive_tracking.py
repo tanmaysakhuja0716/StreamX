@@ -16,25 +16,45 @@ class _Track(ast.NodeTransformer):
         return node
 
 
-def tracked_exports(program):
+def track_branches(fn, node):
+    """Record only reads performed on this invocation, including captures."""
+    if not node["parents"] or not any(
+            isinstance(n, (ast.If, ast.IfExp, ast.BoolOp)) for n in ast.walk(fn)):
+        return
+    positions = dict(zip(node['reads'], node['parents']))
+    occupied = set()
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Name):
+            occupied.add(n.id)
+            if isinstance(n.ctx, ast.Store) and n.id in positions:
+                return
+        elif isinstance(n, ast.arg):
+            occupied.add(n.arg)
+            if n not in fn.args.args and n.arg in positions:
+                return
+        elif isinstance(n, ast.FunctionDef):
+            occupied.add(n.name)
+            if n.name in positions:
+                return
+    hook = '_sx_read_value'
+    while hook in occupied:
+        hook += '_'
+    fn.args.args.append(ast.arg(arg=hook))
+    fn.body = [_Track(positions, hook).visit(stmt) for stmt in fn.body]
+    node['track_reads'] = True
+
+
+def tracked_exports(program, *, skip=()):
     graph = program.graph.to_dict()
     sources = []
     for block, meta in zip(program.blocks, graph["nodes"]):
         fn = ast.parse(block.source).body[0]
-        # Helper definitions are separate scopes. Only instrument the call site.
-        body = fn.body[-1]
-        conditional = any(isinstance(n, (ast.If, ast.IfExp, ast.BoolOp))
-                          for n in ast.walk(body))
-        if not conditional or not block.step.parents:
-            sources.append(block.source)
-            continue
-        taken = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name)}
-        hook = "_sx_read_value"
-        while hook in taken:
-            hook += "_"
-        positions = dict(zip(block.step.reads, block.step.parents))
-        fn.args.args.append(ast.arg(arg=hook))
-        fn.body[-1] = _Track(positions, hook).visit(body)
-        meta["track_reads"] = True
-        sources.append(ast.unparse(ast.fix_missing_locations(fn)))
+        # Advanced compute bodies are assembled later. Instrument their
+        # complete bodies exactly once, after the helpers are in scope.
+        if block.id not in skip and any(
+                isinstance(n, (ast.If, ast.IfExp, ast.BoolOp))
+                for n in ast.walk(fn.body[-1])):
+            track_branches(fn, meta)
+        sources.append(ast.unparse(ast.fix_missing_locations(fn))
+                       if meta.get("track_reads") else block.source)
     return graph, "\n\n".join(sources)

@@ -1,9 +1,4 @@
-"""Experimental StreamX dependency analysis. No app code is run or rewritten.
-
-Analyze original source before compiler transformations. Only checked
-scalar operations with static widget arguments are candidates. The report is
-diagnostic, not permission to skip runtime error handling or widget cleanup.
-"""
+"""Validate StreamX statements and attach Beniget-resolved dependency edges."""
 import argparse
 import ast
 from dataclasses import dataclass
@@ -11,15 +6,14 @@ from pathlib import Path
 import sys
 from typing import Optional, Tuple
 
+from .reactive_bindings import Bindings
 from .reactive_session import SessionReads
-from .reactive_flow import (
-    Unsupported as _Unsupported, branch_assignment, helper_closure,
-    reads as _reads, validate_helper,
+from .reactive_widgets import (
+    CHOICES, WIDGETS as _WIDGETS, OUTPUTS as _OUTPUTS, OUTPUT_OPTIONS,
 )
-
-
-_WIDGETS = {"slider", "number_input", "text_input", "checkbox", "pagination"}
-_OUTPUTS = {"write", "text", "title", "header", "subheader", "caption"}
+from .reactive_flow import (
+    Unsupported as _Unsupported, branch_assignment, check_expression, validate_helper,
+)
 
 
 @dataclass(frozen=True)
@@ -68,6 +62,11 @@ def _method(node, modules):
 
 def _widget_id(call, method):
     options = {kw.arg: kw.value for kw in call.keywords}
+    if method == "feedback":
+        if (len(call.args) != 1 or not isinstance(call.args[0], ast.Constant)
+                or call.args[0].value not in ("thumbs", "faces", "stars")
+                or set(options) - {"key", "disabled"}):
+            raise _Unsupported("feedback needs a fixed mode and static options")
     if method == "pagination":
         allowed = {"key", "num_pages", "default", "max_visible_pages", "width", "disabled"}
         if (set(options) - allowed or len(call.args) > 1
@@ -82,10 +81,32 @@ def _widget_id(call, method):
         if type(key.value) not in (str, int):
             raise _Unsupported("pagination needs a fixed key")
         return ("key", str(key.value))
-    if set(options) - {"label", "key", "min_value", "max_value", "value", "step", "placeholder"}:
+    allowed = {"label", "key", "help", "width", "disabled", "label_visibility"}
+    if method == "button":
+        allowed.update({"type", "icon", "use_container_width"})
+        if len(call.args) > 1:
+            raise _Unsupported("button expects one positional label")
+    else:
+        allowed.update({"value", "min_value", "max_value", "step", "placeholder", "format"})
+    if method in ("input", "text_input", "text_area"):
+        allowed.update({"type", "live", "max_chars", "height"})
+    if method in CHOICES:
+        allowed.update({"options", "index", "horizontal", "selection_mode"})
+        mode = options.get("selection_mode", ast.Constant("single"))
+        if not isinstance(mode, ast.Constant) or mode.value != "single":
+            raise _Unsupported("multiple selection needs full rerun")
+    if set(options) - allowed or len(options) != len(call.keywords):
         raise _Unsupported("dynamic arguments or unsupported widget option")
-    for arg in [*call.args, *options.values()]:
-        if _reads(arg):
+    for index, arg in enumerate([*call.args, *options.values()]):
+        if method in CHOICES and (arg is options.get("options") or
+                (index == 1 and len(call.args) >= 2)):
+            if (not isinstance(arg, (ast.List, ast.Tuple)) or not arg.elts or
+                    not all(isinstance(x, ast.Constant) and type(x.value) in
+                            (str, bool, int, float) for x in arg.elts)):
+                raise _Unsupported("selection needs fixed scalar choices")
+            continue
+        check_expression(arg)
+        if any(isinstance(n, ast.Name) for n in ast.walk(arg)):
             raise _Unsupported("widget arguments depend on other variables")
     key = options.get("key")
     if key is not None:
@@ -98,21 +119,36 @@ def _widget_id(call, method):
     return (method, label.value)
 
 
+def _output_call(call, modules, helpers, *, conditional=False):
+    method = _method(call, modules)
+    if method not in _OUTPUTS:
+        raise _Unsupported("unsupported output")
+    allowed = OUTPUT_OPTIONS.get(method, ())
+    names = {k.arg for k in call.keywords}
+    if len(names) != len(call.keywords) or any(k not in allowed for k in names):
+        raise _Unsupported("unsupported output options")
+    if method == "set_page_config" and (conditional or call.args or
+            any(not isinstance(k.value, ast.Constant) for k in call.keywords)):
+        raise _Unsupported("page configuration must be unconditional and static")
+    for arg in call.args:
+        check_expression(arg, helpers)
+    for keyword in call.keywords:
+        check_expression(keyword.value, helpers)
+    return call.func.value.id
+
+
 def _conditional_output(stmt, modules, helpers):
-    names, aliases = set(), set()
+    aliases = set()
 
     def visit(item):
         if isinstance(item, ast.If):
-            names.update(_reads(item.test, helpers))
+            check_expression(item.test, helpers)
             for child in item.body + item.orelse:
                 visit(child)
         elif isinstance(item, ast.Pass):
             return
-        elif (isinstance(item, ast.Expr) and _method(item.value, modules) in _OUTPUTS
-              and not item.value.keywords):
-            aliases.add(item.value.func.value.id)
-            for arg in item.value.args:
-                names.update(_reads(arg, helpers))
+        elif isinstance(item, ast.Expr) and _method(item.value, modules) in _OUTPUTS:
+            aliases.add(_output_call(item.value, modules, helpers, conditional=True))
         else:
             raise _Unsupported("unsupported actions or partial assignment")
 
@@ -122,13 +158,22 @@ def _conditional_output(stmt, modules, helpers):
         raise _Unsupported("If: " + str(error)) from None
     if len(aliases) != 1:
         raise _Unsupported("If needs a single output adapter")
-    return names, aliases.pop()
+    return aliases.pop()
 
 
-def analyze_program(source, filename="<streamx>", session_inputs=None):
+def check_output(stmt, modules, helpers):
+    if isinstance(stmt, ast.If):
+        return _conditional_output(stmt, modules, helpers)
+    if not isinstance(stmt, ast.Expr) or _method(stmt.value, modules) not in _OUTPUTS:
+        raise _Unsupported("untracked statement " + type(stmt).__name__)
+    return _output_call(stmt.value, modules, helpers)
+
+
+def analyze_program(source, filename="<streamx>", session_inputs=None, *, allow_captures=False):
     """Keep syntax errors visible. Unsupported code invalidates the whole plan."""
     tree = ast.parse(source, filename=filename)
-    modules, widgets, definitions, steps = set(), set(), {}, []
+    modules, widgets, definitions, steps = set(), set(), set(), []
+    slots, layout = {}, []
     session = SessionReads(modules)
     session.bindings.update(session_inputs or {})
     helpers, blocks = {}, []
@@ -152,10 +197,11 @@ def analyze_program(source, filename="<streamx>", session_inputs=None):
                 if (stmt.name in definitions or stmt.name in modules
                         or stmt.name in helpers or stmt.name in reserved):
                     raise _Unsupported("invalid helper name " + stmt.name)
-                validate_helper(stmt, helpers)
+                validate_helper(stmt, helpers, definitions if allow_captures else ())
                 helpers[stmt.name] = stmt
                 continue
             stmt = branch_assignment(session.visit(stmt))
+            tree.body[index] = stmt
             target = None
             ui_alias = None
             if (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1
@@ -170,33 +216,32 @@ def analyze_program(source, filename="<streamx>", session_inputs=None):
                     if identity in widgets:
                         raise _Unsupported("duplicate widget identity")
                     widgets.add(identity)
-                    session.register(stmt.value, target)
-                    kind, names = "widget", set()
+                    if method != "button":
+                        session.register(stmt.value, target)
+                    kind = "widget"
                 else:
-                    kind, names = "compute", _reads(stmt.value, helpers)
-            elif isinstance(stmt, ast.If):
-                kind = "output"
-                names, ui_alias = _conditional_output(stmt, modules, helpers)
-            elif isinstance(stmt, ast.Expr) and _method(stmt.value, modules) in _OUTPUTS:
-                if stmt.value.keywords:
-                    raise _Unsupported("unsupported output options")
-                kind, names = "output", set()
-                ui_alias = stmt.value.func.value.id
-                for arg in stmt.value.args:
-                    names.update(_reads(arg, helpers))
+                    kind = "compute"
+                    check_expression(stmt.value, helpers)
             else:
-                raise _Unsupported("untracked statement " + type(stmt).__name__)
-            missing = names.difference(definitions)
-            if missing:
-                raise _Unsupported("unresolved names " + ", ".join(sorted(missing)))
-            reads = tuple(sorted(names))
-            parents = tuple(definitions[name] for name in reads)
+                kind = "output"
+                ui_alias = check_output(stmt, modules, helpers)
             if target is not None:
-                definitions[target] = len(steps)
+                definitions.add(target)
+                slots[index] = (target, len(layout))
+            layout.append((index, kind, target, ui_alias))
+
+        if layout:
+            bindings = Bindings(tree)
+        for index, kind, target, ui_alias in layout:
+            stmt = tree.body[index]
+            reads, parents, closure = bindings.block(index, tree, slots)
+            if kind == "widget" and parents:
+                raise _Unsupported("dynamic widget dependency")
             steps.append(Step(stmt.lineno, kind, target, reads, parents))
-            blocks.append((stmt, ui_alias, helper_closure(stmt, helpers)))
+            blocks.append((stmt, ui_alias, closure))
     except _Unsupported as error:
-        return Analysis(fallback_reason=f"line {stmt.lineno}: {error}"), ()
+        line = getattr(error, "line", None) or stmt.lineno
+        return Analysis(fallback_reason=f"line {line}: {error}"), ()
     return Analysis(tuple(steps)), tuple(blocks)
 
 

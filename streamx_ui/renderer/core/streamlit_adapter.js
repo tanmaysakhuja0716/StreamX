@@ -1,11 +1,13 @@
 import { normalizeLibraryArguments } from '../libraries/normalize_data.js';
 import {
-    createWebSocket,
+    createWebSocket, createEventSource, getRealtimeStats,
     getWebSocketStats
 } from './websocket.js';
 
 import { browserContext } from './browser_context.js';
 globalThis.__streamx_websocket_stats = getWebSocketStats;
+globalThis.__streamx_sse_stats = () => getRealtimeStats("sse");
+globalThis.__streamx_realtime_stats = () => getRealtimeStats();
 
 import { flushLiveRender } from "./live_render.js";
 import { reportError } from './diagnostics.js';
@@ -1157,6 +1159,7 @@ if (
 }
 
         state[id] = true;
+        if (widgetRerun.streamxCallback?.(id)) return;
 
         try {
             await executeCallback(
@@ -1272,6 +1275,7 @@ if (form) return;
         return;
     }
 
+    if (widgetRerun.streamxCallback?.(id)) return;
     try {
         await executeCallback(
             k.on_change,
@@ -1449,15 +1453,19 @@ return result;
                 return dialogDecorator;
             }
 
-            if (method === 'websocket') {
+            if (method === 'websocket' || method === 'sse') {
                 return (...args) => {
+                    if (!isCurrent()) throw Object.assign(new Error('Outdated connection'), {
+                        streamxControl: 'stop'
+                    });
                     const [a, k] = unpack(args);
-
-                    return createWebSocket(
-                        a[0] ?? k.url,
-                        k,
-                        rerun
-                    );
+                    if (a.length > 1 || (a.length && Object.hasOwn(k, 'url'))) {
+                        throw new Error('st.' + method + '() expects one URL');
+                    }
+                    const url = a[0] ?? k.url;
+                    delete k.url;
+                    const open = method === 'sse' ? createEventSource : createWebSocket;
+                    return open(url, k, rerun);
                 };
             }
 
@@ -1484,6 +1492,8 @@ return result;
 if (method === 'session_storage') {
     return temporaryStorage;
 }
+            if (method === 'route_params') return navigator.getRouteParams();
+            if (method === 'route_path') return navigator.getRoutePath();
             if (method === 'Page') {
     return navigator.Page;
 }

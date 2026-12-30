@@ -41,7 +41,7 @@ class ReactiveEntryTests(unittest.TestCase):
         self.assertEqual(graph["nodes"][0]["line"], 3)
 
     def test_fallback_no_partial_blocks(self):
-        extra = 'if st.button("Get code"): st.write(91)'
+        extra = 'if st.button("Get code"): send_email()'
         scope = {}
         exec(reactive_exports(MARKER + APP + extra), scope)
         self.assertIn("If", scope["sx_reactive_reason"])

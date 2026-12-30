@@ -108,6 +108,17 @@ export function renderFileUploader(element, state) {
             return;
         }
 
+        // Transcrypt renames these Python attributes. Keep the original
+        // File identity for Blob reads, object URLs and multipart uploads.
+        for (const file of files) {
+            if (!Object.isExtensible(file)) continue;
+            for (const [alias, prop] of [["py_name", "name"], ["py_metatype", "type"]]) {
+                if (!(alias in file)) {
+                    Object.defineProperty(file, alias, {get: () => file[prop]});
+                }
+            }
+        }
+
         state[element.id] = input.multiple
             ? files
             : files[0] ?? null;

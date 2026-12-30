@@ -63,8 +63,16 @@ def _make_block(index, step, stmt, ui_alias, helpers):
     return Block(index, step, ast.unparse(ast.fix_missing_locations(fn)))
 
 
-def build_blocks(source, filename="<streamx>", session_inputs=None):
-    analysis, statements = analyze_program(source, filename, session_inputs)
+def build_blocks(source, filename="<streamx>", session_inputs=None, *, allow_captures=False):
+    analysis, statements = analyze_program(source, filename, session_inputs,
+                                           allow_captures=allow_captures)
+    return assemble(analysis, statements)
+
+
+def assemble(analysis, statements):
+    """Emit checked steps without reparsing a synthetic calculation."""
+    if len(analysis.steps) != len(statements):
+        raise ValueError("Inconsistent block layout")
     graph = DependencyGraph(analysis)
     blocks = tuple(
         _make_block(i, step, *statements[i])

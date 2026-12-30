@@ -165,7 +165,7 @@ resources already available on the user's device.
 Backend resource consumption still depends on API traffic,
 database operations and application-specific workloads.
 
-## Requests Compatibility in v0.6.0
+## Requests Compatibility in v0.7.0
 
 StreamX provides browser-compatible HTTP functionality
 through its JavaScript Requests adapter.
@@ -230,3 +230,13 @@ See [reactive execution](REACTIVE_RUNTIME.md) for automatic mode selection, HTTP
 - Added timeout tuple compatibility.
 - Verified 135 out of 135 comparable checks against Python Requests 2.32.3.
 - Documented seven browser-specific differences involving manual redirects, redirect history and cookie handling.
+
+## Updates in v0.7.0
+
+### Browser HTTP clients and live updates
+
+- Use `import requests` or `import httpx2`. The browser bundles adapt selected upstream code through Transcrypt and use Fetch for network access.
+- HTTPX2 supports selected `Client` and `AsyncClient` operations, including building and sending prepared requests. For a local example, see `examples/http_ports`.
+- StreamX extends Requests with `get_many()` and `request_many()` on the module and on sessions. Independent requests run concurrently and results retain input order. The default concurrency limit is four.
+- The `bearer_token` shortcut sets the Authorization header. Browser-managed cookies use the separate `credentials` option. Browser policies still apply to cookies, redirects and cross-origin requests.
+- Receive server-sent events with `st.sse()` or exchange messages with `st.websocket()`. See `examples/realtime`.

@@ -121,6 +121,12 @@ def build_app(app_file, output="dist", base_path="/"):
                 )
 
 
+        if config.is_file():
+            clients = json.loads(config.read_text(encoding="utf-8")).get("http_clients", [])
+            for name in ("requests", "httpx2"):
+                if name not in clients:
+                    (staging / "core" / "ports" / (name + ".js")).unlink(missing_ok=True)
+
         # STREAMX_SLIM
         import os
 

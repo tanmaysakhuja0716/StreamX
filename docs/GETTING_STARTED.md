@@ -32,7 +32,7 @@ Alternatively, install from a local source checkout.
 
 ## Hybrid Runtime
 
-Hybrid runtime functionality is available in StreamX 0.6.0.
+Hybrid runtime functionality is available in StreamX 0.7.0.
 
 Install compatible Python packages in your build environment.
 

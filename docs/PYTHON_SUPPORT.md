@@ -188,3 +188,10 @@ An app can compile successfully and use full reruns. Automatic analysis
 covers selected comprehensions, generator reductions, scalar helper chains,
 loops inside helpers and conditional expressions. See the
 [reactive guide](REACTIVE_RUNTIME.md) for examples and fallback behavior.
+
+## Updates in v0.7.0
+
+### Uploaded files and debugging
+
+- Read selected uploads with `st.files.read_text()`, `st.files.read_bytes()` and `st.files.read_csv()`. Supported `with open(upload, ...)` blocks operate on user-selected files.
+- Development diagnostics can map supported browser errors back to Python files and line numbers.

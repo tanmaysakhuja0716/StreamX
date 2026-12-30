@@ -1,4 +1,5 @@
 import { createHttpSlots } from './reactive_http.js';
+import { createWebSocket, createEventSource } from './websocket.js';
 import { createReactiveRuntime } from './reactive_runtime.js';
 import { createStreamlitAdapter } from './streamlit_adapter.js';
 import { cancelScheduledRerun } from './scheduler.js';
@@ -36,15 +37,99 @@ export function mountReactive({
     const graph = JSON.parse(compiledApp.sx_reactive_graph);
     const numeric = { eligible: 0, hits: 0, fallbacks: 0 };
     const counters = new Map();
+    const callbacks = new Map();
     const actions = [];
+    const pulses = [];
+    const disabledBindings = [];
+    function bindDisabled(node, control) {
+        if (!node.disabled_by) return;
+        const selector = 'button,input,select,textarea';
+        const controls = control.matches(selector) ? [control] :
+            [...control.querySelectorAll(selector)];
+        if (!controls.length) throw new Error('Missing controls at line ' + node.line);
+        disabledBindings.push({ name: node.disabled_by, controls });
+    }
+    function syncDisabled() {
+        if (!disabledBindings.length) return;
+        const { values } = runtime.snapshot();
+        for (const { name, controls } of disabledBindings) {
+            if (typeof values[name] !== 'boolean') {
+                throw new Error('Reactive disabled expects a boolean');
+            }
+            for (const el of controls) {
+                if (el.disabled !== values[name]) el.disabled = values[name];
+            }
+        }
+    }
+    const channels = new Map();
+    const liveActions = new Map(Object.entries(graph.live?.actions ?? {}));
+    let liveFrame = null;
+
+    const dirtyChannels = new Set();
+    const liveInputs = graph.nodes.filter(n => n.event?.role === "live");
+    function snapshotField({channel, field, args}) {
+        const handle = channels.get(channel);
+        const value = field === "json_value" ? handle.json_value(...args) : handle[field];
+        // The scalar planner never hands a mutable ArrayBuffer to Python.
+        if (field === 'latest' && value instanceof ArrayBuffer) {
+            throw new Error('Binary WebSocket reads require ordinary execution');
+        }
+        return value;
+    }
+    function liveChanged() {
+        if (liveFrame !== null || disposed) return;
+        liveFrame = requestAnimationFrame(() => {
+            liveFrame = null;
+            if (!current()) return;
+            const values = Object.create(null);
+            try {
+                for (const node of liveInputs) {
+                    if (dirtyChannels.has(node.event.channel)) {
+                        values[node.target] = snapshotField(node.event);
+                    }
+                }
+                dirtyChannels.clear();
+            } catch (error) {
+                fallback(error);
+                return;
+            }
+            // Do not sample pending widget values or replay button effects on a push.
+            let result;
+            try {
+                result = runtime.update(values);
+            } catch (error) {
+                showError(error);
+                return;
+            }
+            try {
+                syncDisabled();
+                renderOutputs(result.outputs);
+                if (result.executed.length) {
+                    changes++;
+                    publish(result, 'stream');
+                }
+            } catch (error) {
+                fallback(error);
+            }
+        });
+    }
     const functions = graph.nodes.map(node => {
         const event = node.event;
+        if (event?.role === 'live') {
+            return () => snapshotField(event);
+        }
         if (event?.role === 'state') {
             counters.set(node.target, event.key);
-            return () => Object.hasOwn(sessionState, event.key)
-                ? sessionState[event.key] : event.initial;
+            return () => {
+                const value = Object.hasOwn(sessionState, event.key)
+                    ? sessionState[event.key] : event.initial;
+                if (typeof event.initial === 'boolean' ? typeof value !== 'boolean' :
+                    !Number.isSafeInteger(value)) throw new Error('Invalid session value');
+                return value;
+            };
         }
-        if (event?.role === 'button') {
+        if (event?.role === 'button' && !node.pulse) {
+            // Compatibility with old metadata whose block returned False.
             return ui => { ui.button(event.label); return false; };
         }
         const original = compiledApp.sx_reactive_blocks[node.id];
@@ -79,6 +164,7 @@ export function mountReactive({
             revision: result.revision,
             updates: changes,
             planner: graph.planner || 'standard',
+            dependencyEngine: graph.dependencyEngine,
             numeric: { ...numeric },
             textUpdates: { ...textStats },
             executed: [...result.executed],
@@ -154,7 +240,34 @@ export function mountReactive({
     // Mark this mount's callback only. Full reruns and fragments keep their delay.
     Object.defineProperty(refresh, "streamxReactiveCommit", { value: true });
 
-    function refresh() {
+    // Consume one adapter event at a time. Never infer a callback from
+    // a value diff: multiple events can arrive before a scheduled rerun.
+    if (graph.planner === 'callbacks') {
+        refresh.streamxCallback = key => {
+            const binding = callbacks.get(String(key));
+            if (!binding) return false;
+            if (current() && binding.control.isConnected && !binding.control.disabled) {
+                cancelScheduledRerun(refresh);
+                refresh(binding.ops);
+            } else if (binding.pulse) {
+                state[key] = false;
+            }
+            return true;
+        };
+    }
+
+    function showError(error) {
+        if (!current()) return;
+        errorSlot.replaceChildren(renderRuntimeError(error));
+        errorSlot.hidden = false;
+        globalThis.__streamx_reactive = {
+            mode: 'reactive', planner: graph.planner || 'standard', phase: 'error', generation,
+            updates: changes, revision: runtime.snapshot().revision,
+            executed: [], outputs: []
+        };
+    }
+
+    function refresh(ops = []) {
         if (!current()) return;
         const values = Object.create(null);
         for (const { name, key, control, host, visible } of bindings) {
@@ -177,50 +290,82 @@ export function mountReactive({
             // The adapter already coalesces input changes. Consume button
             // pulses synchronously so two clicks cannot share an update.
             const writes = new Map();
-            for (const { key, event } of actions) {
-                if (state[key] !== true) continue;
+            for (const { name, key, control } of pulses) {
+                if (!control.isConnected) throw new Error('Missing reactive button');
+                values[name] = state[key] === true && !control.disabled;
                 state[key] = false;
+            }
+            function stageAction(event) {
                 const slot = counters.get(event.state);
+                if (slot === undefined) throw new Error('Unknown session action target');
                 const old = writes.has(slot) ? writes.get(slot) : sessionState[slot];
-                const next = event.op === 'set' ? event.amount :
-                    old + (event.op === 'add' ? event.amount : -event.amount);
-                if (!Number.isSafeInteger(old) || !Number.isSafeInteger(next)) {
-                    throw new RangeError('Counter requires safe integers');
+                let next;
+                switch (event.op) {
+                    case 'set': next = event.amount; break;
+                    case 'add': next = old + event.amount; break;
+                    case 'sub': next = old - event.amount; break;
+                    case 'toggle': next = !old; break;
+                    default: throw new Error('Unknown session action');
+                }
+                if (typeof old === 'boolean' ? typeof next !== 'boolean' :
+                    !Number.isSafeInteger(old) || !Number.isSafeInteger(next)) {
+                    throw new RangeError('Invalid session update or counter overflow');
                 }
                 values[event.state] = next;
                 writes.set(slot, next);
             }
+            for (const op of ops) stageAction(op);
+            for (const { key, control, event } of actions) {
+                if (state[key] !== true) continue;
+                state[key] = false;
+                if (!control.isConnected || control.disabled) continue;
+                for (const op of event.ops ?? [event]) stageAction(op);
+            }
             result = runtime.update(values);
             for (const [key, value] of writes) sessionState[key] = value;
         } catch (error) {
-            if (!current()) return;
-            // The scheduler rolled back. Read every widget on the next event
-            // so a correction can recover without publishing partial results.
-            errorSlot.replaceChildren(renderRuntimeError(error));
-            errorSlot.hidden = false;
-            globalThis.__streamx_reactive = {
-                mode: 'reactive', phase: 'error', generation,
-                updates: changes, revision: runtime.snapshot().revision,
-                executed: [], outputs: []
-            };
+            showError(error);
             return;
         }
         if (!current()) return;
         try {
             syncSections(values);
+            syncDisabled();
             renderOutputs(result.outputs);
             errorSlot.replaceChildren();
             errorSlot.hidden = true;
             changes++;
             publish(result, 'update');
         } catch (error) {
-            // Output rendering failed after a commit. Rebuild with runApp.
             fallback(error);
+            return;
+        }
+        // Run effects once per committed button pulse, never on a server event.
+        // On send failure show the error without replaying the action.
+        for (const [name, action] of liveActions) {
+            if (values[name] !== true) continue;
+            const handle = channels.get(action.channel);
+            try {
+                switch (action.operation) {
+                    case "send":
+                        handle.send(action.input ? values[action.input] : action.literal);
+                        break;
+                    case "clear_messages": handle.clear_messages(); break;
+                    case "connect": handle.connect(); break;
+                    case "reconnect": handle.reconnect(); break;
+                    case "close": handle.close(); break;
+                    default: throw new Error("Unrecognized connection action");
+                }
+            } catch (error) {
+                showError(error);
+            }
         }
     }
 
     function dispose() {
         disposed = true;
+        if (liveFrame !== null) cancelAnimationFrame(liveFrame);
+        channels.clear();
         http.dispose();
         if (globalThis.__streamx_reactive_http === http.stats) {
             delete globalThis.__streamx_reactive_http;
@@ -234,6 +379,15 @@ export function mountReactive({
         const adapter = createStreamlitAdapter(
             widgetRoot, state, refresh, sessionState, renderedWidgets, widgetKeys
         );
+        for (const [name, spec] of Object.entries(graph.live?.channels ?? {})) {
+            const open = spec.kind === 'sse' ? createEventSource : createWebSocket;
+            const signal = () => {
+                dirtyChannels.add(name);
+                liveChanged();
+            };
+            signal.streamxRealtime = true;
+            channels.set(name, open(spec.url, spec.options, signal));
+        }
         const initial = runtime.mount(() => adapter);
         const controls = [...widgetRoot.children];
         const keys = [...renderedWidgets];
@@ -242,12 +396,28 @@ export function mountReactive({
         // Preserve source order when interleaving widgets and output slots.
         for (const node of graph.nodes) {
             if (node.kind === 'widget') {
-                if (node.event?.role === 'state') continue;
+                if (node.event?.role === 'state' || node.event?.role === 'live') continue;
                 const control = controls[position++];
+                if (node.callback) {
+                    const key = control?.dataset.streamxRenderKey;
+                    if (!key || callbacks.has(key)) throw new Error('Invalid callback binding');
+                    callbacks.set(key, { control, pulse: node.pulse, ops: node.callback });
+                }
                 if (node.event?.role === 'button') {
                     const key = control?.dataset.streamxRenderKey;
                     if (!key) throw new Error('Missing button identity');
-                    actions.push({ key, event: node.event });
+                    bindDisabled(node, control);
+                    actions.push({ key, control, event: node.event });
+                    buffer.appendChild(control);
+                    continue;
+                }
+                if (node.pulse) {
+                    const key = control?.dataset.streamxRenderKey;
+                    if (!key || control.dataset.streamxType !== 'button') {
+                        throw new Error('Missing reactive button at line ' + node.line);
+                    }
+                    pulses.push({ name: node.target, key, control });
+                    bindDisabled(node, control);
                     buffer.appendChild(control);
                     continue;
                 }
@@ -256,6 +426,10 @@ export function mountReactive({
                     !Object.hasOwn(state, key)) {
                     throw new Error('Cannot bind reactive widget at line ' + node.line);
                 }
+                if (node.visible_if && node.disabled_by) {
+                    throw new Error('Section control with dynamic disabled');
+                }
+                bindDisabled(node, control);
                 const item = { name: node.target, key, control };
                 bindings.push(item);
                 if (node.visible_if) {
@@ -280,11 +454,11 @@ export function mountReactive({
             throw new Error('Unexpected reactive widget count');
         }
         syncSections(runtime.snapshot().values);
+        syncDisabled();
         renderOutputs(initial.outputs);
         if (counters.size) {
             const values = runtime.snapshot().values;
             for (const [name, key] of counters) {
-                if (!Number.isSafeInteger(values[name])) throw new Error('Invalid counter');
                 sessionState[key] = values[name];
             }
         }
