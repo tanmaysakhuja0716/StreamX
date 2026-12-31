@@ -1,6 +1,6 @@
 # State Management
 
-StreamX manages frontend application state in the browser.
+ViewBolt manages frontend application state in the browser.
 
 Widget interactions can trigger application execution
 without sending a Python UI rerun request to a server.
@@ -8,7 +8,7 @@ without sending a Python UI rerun request to a server.
 ## Session State
 
 ```python
-import streamlit as st
+import viewbolt as st
 
 if "count" not in st.session_state:
     st.session_state.count = 0
@@ -59,14 +59,14 @@ def calculate(value):
 st.write(calculate(10))
 ```
 
-StreamX also provides cache_resource support.
+ViewBolt also provides cache_resource support.
 
 Caching behavior is browser-side and should not be
 treated as a shared server cache across users.
 
 ## Fragments
 
-StreamX provides fragment support for organizing
+ViewBolt provides fragment support for organizing
 interactive application sections.
 
 Fragment behavior should not be assumed to match
@@ -127,7 +127,7 @@ Browser storage is accessible to client-side code.
 Do not store private credentials, passwords or
 sensitive authentication secrets.
 
-StreamX includes warnings for potentially sensitive
+ViewBolt includes warnings for potentially sensitive
 storage key names, but these warnings do not make
 browser storage secure.
 

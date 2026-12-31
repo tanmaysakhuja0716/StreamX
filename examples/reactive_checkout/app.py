@@ -1,5 +1,5 @@
-# streamx: reactive
-import streamx as st
+# viewbolt: reactive
+import viewbolt as st
 
 
 def subtotal(count, price):

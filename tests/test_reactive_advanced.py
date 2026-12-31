@@ -5,8 +5,8 @@ import unittest
 from unittest.mock import patch
 from importlib.util import find_spec
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
-from streamx_ui.compiler.reactive_advanced import plan, Decline
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_advanced import plan, Decline
 
 APP = (Path(__file__).resolve().parents[1] / "examples/advanced_dependencies/app.py").read_text()
 BASE = APP.split('def calculate')[0]
@@ -14,7 +14,7 @@ END = '\nst.write(result)\nst.write(customer)\n'
 
 
 def export(src, enabled='1'):
-    with patch.dict(os.environ, STREAMX_ADVANCED=enabled):
+    with patch.dict(os.environ, VIEWBOLT_ADVANCED=enabled):
         scope = {}
         exec(reactive_exports(src), scope)
         return scope
@@ -23,7 +23,7 @@ def export(src, enabled='1'):
 class SafetyTests(unittest.TestCase):
     def test_switch(self):
         self.assertIn('sx_reactive_reason', export(APP, '0'))
-        self.assertIn('Full rerun requested', export('# streamx: full\n' + APP)['sx_reactive_reason'])
+        self.assertIn('Full rerun requested', export('# viewbolt: full\n' + APP)['sx_reactive_reason'])
 
     def test_standard_first(self):
         s = export(BASE + 'result = qty * rate' + END)
@@ -78,15 +78,15 @@ class AdvancedTests(unittest.TestCase):
 class DefaultPlannerTests(unittest.TestCase):
     def test_automatic(self):
         with patch.dict(os.environ):
-            os.environ.pop('STREAMX_ADVANCED', None)
+            os.environ.pop('VIEWBOLT_ADVANCED', None)
             scope = {}
             exec(reactive_exports(APP), scope)
             self.assertEqual(json.loads(scope['sx_reactive_graph'])['planner'], 'advanced')
 
     def test_default_directive(self):
         with patch.dict(os.environ):
-            os.environ.pop('STREAMX_ADVANCED', None)
-            self.assertIn('Full rerun requested', reactive_exports('# streamx: full\n' + APP))
+            os.environ.pop('VIEWBOLT_ADVANCED', None)
+            self.assertIn('Full rerun requested', reactive_exports('# viewbolt: full\n' + APP))
 
     def test_unsafe_shapes(self):
         for body in (

@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 
 st.session_state.setdefault("count", 0)
 st.session_state.setdefault("saved", False)

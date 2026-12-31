@@ -2,7 +2,7 @@ import time
 import statistics
 from playwright.sync_api import expect
 
-STREAMX_FIXTURE = "basic"
+VIEWBOLT_FIXTURE = "basic"
 
 
 def test_runtime_stress(page):

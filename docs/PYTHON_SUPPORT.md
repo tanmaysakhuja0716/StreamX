@@ -1,13 +1,13 @@
 # Python Language and Library Support
 
-StreamX uses Python AST transformations and Transcrypt
+ViewBolt uses Python AST transformations and Transcrypt
 to compile supported Python application logic into JavaScript.
 
 The hybrid runtime extends compatibility through
 Brython for selected Python modules and compatible
 third-party packages.
 
-StreamX does not provide complete CPython compatibility.
+ViewBolt does not provide complete CPython compatibility.
 
 ## Python Language Features
 
@@ -31,7 +31,7 @@ Supported and tested scenarios include:
 Example:
 
 ```python
-import streamlit as st
+import viewbolt as st
 
 numbers = [10, 20, 30, 40]
 
@@ -47,7 +47,7 @@ for number in numbers:
 
 ## Supported Libraries
 
-StreamX provides browser-compatible implementations
+ViewBolt provides browser-compatible implementations
 or bridges for the following libraries:
 
 | Library | Purpose |
@@ -67,7 +67,7 @@ Python library implementations.
 
 ## Hybrid Python Libraries
 
-StreamX can execute selected Python libraries through
+ViewBolt can execute selected Python libraries through
 its hybrid Transcrypt and Brython architecture.
 
 | Library | Tested functionality |
@@ -92,7 +92,7 @@ and browser runtime compatibility.
 
 ## Automatic Package Discovery
 
-StreamX can discover compatible installed Python
+ViewBolt can discover compatible installed Python
 distributions during compilation.
 
 The package bundler supports selected scenarios involving:
@@ -162,7 +162,7 @@ browser execution environment.
 ## Unknown Libraries
 
 Installing an arbitrary Python package with pip does
-not automatically make it compatible with StreamX.
+not automatically make it compatible with ViewBolt.
 
 Compatible packages may execute through automatic
 hybrid packaging without a dedicated JavaScript

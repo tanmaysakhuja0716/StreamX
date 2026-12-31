@@ -4,13 +4,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from streamx_ui.compiler.library_validation import validate_application_libraries
+from viewbolt_ui.compiler.library_validation import validate_application_libraries
 
 groups = {
     "allowed": [
         "math", "random", "json", "requests",
         "datetime", "statistics", "re", "numpy",
-        "pandas", "streamlit", "streamx"
+        "pandas", "streamlit", "viewbolt"
     ],
     "backend": [
         "mysql.connector", "psycopg2", "psycopg",
@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory() as directory:
             print(f"Error: {error}")
 
 print("\n" + "=" * 50)
-print("STREAMX MASTER VALIDATION REPORT")
+print("VIEWBOLT MASTER VALIDATION REPORT")
 print("=" * 50)
 print(f"Total tests : {len(cases)}")
 print(f"Passed      : {passed}")

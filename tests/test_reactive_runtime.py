@@ -7,10 +7,10 @@ import sys
 import tempfile
 import unittest
 
-from streamx_ui.compiler.reactive_blocks import build_blocks
+from viewbolt_ui.compiler.reactive_blocks import build_blocks
 
 
-APP = """import streamx as st
+APP = """import viewbolt as st
 a = st.slider("Number", 1, 100)
 b = a * 2
 c = a + 10
@@ -54,7 +54,7 @@ class ReactiveRuntimeTests(unittest.TestCase):
         (cls.work / "sx_demo.py").write_text(source, encoding="utf-8")
         (cls.work / "graph.json").write_text(json.dumps(program.graph.to_dict()), encoding="utf-8")
         (cls.work / "package.json").write_text('{"type":"module"}', encoding="utf-8")
-        shutil.copyfile(ROOT / "streamx_ui/renderer/core/reactive_runtime.js", cls.work / "runtime.mjs")
+        shutil.copyfile(ROOT / "viewbolt_ui/renderer/core/reactive_runtime.js", cls.work / "runtime.mjs")
         proc = subprocess.run(
             [sys.executable, "-m", "transcrypt", "-b", "-n", "-k", "-t", "-o",
              "-od", str(cls.work / "compiled"), str(cls.work / "sx_demo.py")],

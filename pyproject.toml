@@ -3,8 +3,8 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "streamx-ui"
-version = "0.7.0"
+name = "viewbolt-ui"
+version = "0.8.0"
 description = "A browser-first Python frontend framework"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -19,23 +19,23 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tanmaysakhuja0716/StreamX"
-Repository = "https://github.com/tanmaysakhuja0716/StreamX"
-Issues = "https://github.com/tanmaysakhuja0716/StreamX/issues"
-Documentation = "https://github.com/tanmaysakhuja0716/StreamX/tree/main/docs"
+Homepage = "https://github.com/tanmaysakhuja0716/ViewBolt"
+Repository = "https://github.com/tanmaysakhuja0716/ViewBolt"
+Issues = "https://github.com/tanmaysakhuja0716/ViewBolt/issues"
+Documentation = "https://github.com/tanmaysakhuja0716/ViewBolt/tree/main/docs"
 
 [project.scripts]
-streamx = "streamx_ui.cli:main"
+viewbolt = "viewbolt_ui.cli:main"
 
 [tool.setuptools]
 include-package-data = true
 
 [tool.setuptools.packages.find]
-include = ["streamx", "streamx_ui", "streamx_ui.*"]
+include = ["viewbolt", "viewbolt_ui", "viewbolt_ui.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-streamx_ui = ["renderer/**/*"]
+viewbolt_ui = ["renderer/**/*"]
 
 [tool.setuptools.exclude-package-data]
 "*" = [

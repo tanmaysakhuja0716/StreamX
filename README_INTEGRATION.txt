@@ -1,4 +1,4 @@
-StreamX integrated Python -> JavaScript run
+ViewBolt integrated Python -> JavaScript run
 
 This version keeps the existing renderer/components and registry. It adds:
 - tuple unpacking for assignments such as: col1, col2 = st.columns(2)
@@ -8,7 +8,7 @@ This version keeps the existing renderer/components and registry. It adds:
 - a combined examples/app.py demo using title/caption/divider/subheader/write/success/info,
   variables, if/else, for, while, functions, and columns.
 
-Run from the StreamX folder:
+Run from the ViewBolt folder:
     python devserver.py
 
 Then open:

@@ -1,10 +1,10 @@
 """Exercise generated functions on fixed test fixtures only, without a browser."""
 import unittest
 
-from streamx_ui.compiler.reactive_blocks import build_blocks
+from viewbolt_ui.compiler.reactive_blocks import build_blocks
 
 
-APP = """import streamx as st
+APP = """import viewbolt as st
 a = st.slider("Number", 1, 100)
 b = a * 2
 c = a + 10
@@ -90,7 +90,7 @@ class ReactiveBlockTests(unittest.TestCase):
         self.assertEqual(ns[p.blocks[3].name](8, 9), 17)
 
     def test_static_output_and_fstring(self):
-        p = build_blocks('import streamx as s\ns.write("start")\nx = 7\ns.write(f"{x:03d}")')
+        p = build_blocks('import viewbolt as s\ns.write("start")\nx = 7\ns.write(f"{x:03d}")')
         ui = FakeUI()
         run(p.blocks, functions(p), ui, {})
         self.assertEqual(ui.calls, [("write", "start"), ("write", "007")])

@@ -3,11 +3,11 @@ import json
 import shutil
 from pathlib import Path
 
-from streamx_ui.compiler.browser_transcrypt import compile_browser_app
+from viewbolt_ui.compiler.browser_transcrypt import compile_browser_app
 
 
 ROOT = Path(__file__).resolve().parent
-RENDERER = ROOT / "streamx_ui" / "renderer"
+RENDERER = ROOT / "viewbolt_ui" / "renderer"
 DIST = ROOT / "dist"
 
 
@@ -17,7 +17,7 @@ def build(app_path):
     if not app_path.is_file():
         raise FileNotFoundError(app_path)
 
-    print("Building StreamX application...")
+    print("Building ViewBolt application...")
 
     if DIST.exists():
         shutil.rmtree(DIST)
@@ -55,7 +55,7 @@ def build(app_path):
     size = sum(file.stat().st_size for file in files)
 
     print()
-    print("StreamX build successful!")
+    print("ViewBolt build successful!")
     print(f"Output: {DIST}")
     print(f"Total files: {len(files)}")
     print(f"Build size: {size / 1024 / 1024:.2f} MB")

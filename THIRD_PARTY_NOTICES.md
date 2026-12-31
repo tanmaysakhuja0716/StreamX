@@ -1,9 +1,9 @@
-# StreamX Third-Party Notices
+# ViewBolt Third-Party Notices
 
-StreamX includes third-party software distributed under
+ViewBolt includes third-party software distributed under
 its respective upstream licenses.
 
-The StreamX license applies to original StreamX code.
+The ViewBolt license applies to original ViewBolt code.
 Third-party components retain their original licenses.
 
 ## Bundled Components
@@ -36,64 +36,64 @@ Third-party components retain their original licenses.
 
 ## License Inventory
 
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-array-3.2.4/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-color-3.1.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-delaunay-6.0.4/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-dispatch-3.0.1/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-dsv-3.0.1/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-force-3.0.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-format-3.1.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-geo-3.1.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-geo-projection-4.0.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-hierarchy-3.1.2/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-interpolate-3.0.1/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-path-3.1.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-quadtree-3.0.1/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-scale-4.0.2/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-scale-chromatic-3.1.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-shape-3.2.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-time-3.1.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-time-format-4.1.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/d3-timer-3.0.1/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/delaunator-5.0.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/fast-json-patch-3.1.1/LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/dependencies/internmap-2.0.3/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/json-stringify-pretty-compact-3.0.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/robust-predicates-3.0.1/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/semver-6.3.1/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/semver-7.6.2/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/topojson-client-3.1.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/vega-interpreter-1.0.5/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/vega-schema-url-parser-2.2.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/vega-themes-2.15.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/vega-tooltip-0.34.0/LICENSE
-- streamx_ui/renderer/vendor/licenses/dependencies/vega-util-1.17.2/LICENSE
-- streamx_ui/renderer/vendor/licenses/dompurify-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/emscripten-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/emscripten-runtime/AUTHORS
-- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/include/SDL/COPYING
-- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/compiler-rt/LICENSE.TXT
-- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libc/musl/COPYRIGHT
-- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libcxx/LICENSE.TXT
-- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libcxxabi/LICENSE.TXT
-- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libunwind/LICENSE.TXT
-- streamx_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/mimalloc/LICENSE
-- streamx_ui/renderer/vendor/licenses/expat-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/graphviz-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/leaflet-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/marked-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/plotly-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/transcrypt-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/transcrypt-NOTICE.txt
-- streamx_ui/renderer/vendor/licenses/vega-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/vega-embed-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/vega-lite-LICENSE.txt
-- streamx_ui/renderer/vendor/licenses/viz-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-array-3.2.4/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-color-3.1.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-delaunay-6.0.4/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-dispatch-3.0.1/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-dsv-3.0.1/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-force-3.0.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-format-3.1.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-geo-3.1.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-geo-projection-4.0.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-hierarchy-3.1.2/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-interpolate-3.0.1/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-path-3.1.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-quadtree-3.0.1/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-scale-4.0.2/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-scale-chromatic-3.1.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-shape-3.2.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-time-3.1.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-time-format-4.1.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/d3-timer-3.0.1/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/delaunator-5.0.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/fast-json-patch-3.1.1/LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/dependencies/internmap-2.0.3/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/json-stringify-pretty-compact-3.0.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/robust-predicates-3.0.1/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/semver-6.3.1/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/semver-7.6.2/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/topojson-client-3.1.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/vega-interpreter-1.0.5/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/vega-schema-url-parser-2.2.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/vega-themes-2.15.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/vega-tooltip-0.34.0/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dependencies/vega-util-1.17.2/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/dompurify-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/emscripten-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/emscripten-runtime/AUTHORS
+- viewbolt_ui/renderer/vendor/licenses/emscripten-runtime/system/include/SDL/COPYING
+- viewbolt_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/compiler-rt/LICENSE.TXT
+- viewbolt_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libc/musl/COPYRIGHT
+- viewbolt_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libcxx/LICENSE.TXT
+- viewbolt_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libcxxabi/LICENSE.TXT
+- viewbolt_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/libunwind/LICENSE.TXT
+- viewbolt_ui/renderer/vendor/licenses/emscripten-runtime/system/lib/mimalloc/LICENSE
+- viewbolt_ui/renderer/vendor/licenses/expat-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/graphviz-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/leaflet-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/marked-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/plotly-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/transcrypt-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/transcrypt-NOTICE.txt
+- viewbolt_ui/renderer/vendor/licenses/vega-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/vega-embed-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/vega-lite-LICENSE.txt
+- viewbolt_ui/renderer/vendor/licenses/viz-LICENSE.txt
 
 ## Additional Notices
 
 Plotly bundled dependency notices are available at:
-streamx_ui/renderer/vendor/charts/plotly.min.js.LICENSE.txt
+viewbolt_ui/renderer/vendor/charts/plotly.min.js.LICENSE.txt
 
 The dependency inventory conservatively includes both
 identified candidate versions of semver.
@@ -129,7 +129,7 @@ profits, is excluded on behalf of all contributors,
 to the extent permitted by applicable law.
 
 Any provisions differing from the EPL-1.0 are offered
-by the StreamX distributor alone and not by other
+by the ViewBolt distributor alone and not by other
 Graphviz contributors.
 
 Graphviz remains subject to its original EPL-1.0 license.
@@ -137,9 +137,9 @@ Graphviz remains subject to its original EPL-1.0 license.
 ## Distributor Source Download
 
 Graphviz 12.2.0 source code is made available by
-the StreamX distributor under EPL-1.0 at:
+the ViewBolt distributor under EPL-1.0 at:
 
-https://github.com/tanmaysakhuja0716/StreamX/releases/download/third-party-sources-v0.1.0/graphviz-12.2.0.tar.gz
+https://github.com/tanmaysakhuja0716/ViewBolt/releases/download/third-party-sources-v0.1.0/graphviz-12.2.0.tar.gz
 
 ## Hybrid Python Runtime
 
@@ -150,41 +150,41 @@ Copyright (c) 2012, Pierre Quentel.
 - License: BSD-3-Clause
 - Source: https://github.com/brython-dev/brython
 - Files: brython.js, brython_stdlib.js
-- License file: streamx_ui/renderer/vendor/licenses/brython-LICENSE.txt
+- License file: viewbolt_ui/renderer/vendor/licenses/brython-LICENSE.txt
 
 ### Unicode Data
 
 - License: Unicode License v3
 - Source: https://www.unicode.org/
 - File: unicode.txt
-- License file: streamx_ui/renderer/vendor/licenses/unicode-LICENSE.txt
+- License file: viewbolt_ui/renderer/vendor/licenses/unicode-LICENSE.txt
 
 ### CPython-derived Standard Library Components
 
 - Source: https://github.com/python/cpython
-- License file: streamx_ui/renderer/vendor/licenses/cpython-LICENSE.txt
+- License file: viewbolt_ui/renderer/vendor/licenses/cpython-LICENSE.txt
 
 ### Application Dependencies
 
-Third-party Python packages bundled by StreamX
+Third-party Python packages bundled by ViewBolt
 retain their respective upstream licenses.
 Application developers are responsible for
 reviewing redistribution requirements for
 their selected dependencies.
 
-<!-- StreamX HTTP ports -->
+<!-- ViewBolt HTTP ports -->
 ## Browser HTTP ports
 
-StreamX adapts selected Requests and HTTPX2 code for browser execution.
+ViewBolt adapts selected Requests and HTTPX2 code for browser execution.
 The generated modules include a Transcrypt runtime, browser transport
 changes and streaming support. They also include code from noble-hashes.
 The upstream projects retain their original licenses.
 
 - [requests](https://github.com/psf/requests)
-  - streamx_ui/renderer/vendor/licenses/requests-LICENSE.txt
-  - streamx_ui/renderer/vendor/licenses/requests-NOTICE.txt
+  - viewbolt_ui/renderer/vendor/licenses/requests-LICENSE.txt
+  - viewbolt_ui/renderer/vendor/licenses/requests-NOTICE.txt
 - [httpx2](https://github.com/pydantic/httpx2)
-  - streamx_ui/renderer/vendor/licenses/httpx2-LICENSE.txt
+  - viewbolt_ui/renderer/vendor/licenses/httpx2-LICENSE.txt
 - [noble-hashes](https://github.com/paulmillr/noble-hashes)
-  - streamx_ui/renderer/vendor/licenses/noble-hashes-LICENSE.txt
-<!-- End StreamX HTTP ports -->
+  - viewbolt_ui/renderer/vendor/licenses/noble-hashes-LICENSE.txt
+<!-- End ViewBolt HTTP ports -->

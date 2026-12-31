@@ -3,7 +3,7 @@ from playwright.sync_api import expect
 
 def test_page_title(page):
     expect(
-        page.get_by_text("StreamX Browser Test", exact=True)
+        page.get_by_text("ViewBolt Browser Test", exact=True)
     ).to_be_visible(timeout=15000)
 
 
@@ -85,7 +85,7 @@ def test_refresh(page):
 
     expect(
         page.get_by_text(
-            "StreamX Browser Test",
+            "ViewBolt Browser Test",
             exact=True
         )
     ).to_be_visible(timeout=15000)

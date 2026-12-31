@@ -6,8 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
-from streamx_ui.compiler.browser_transcrypt import compile_browser_app
-from streamx_ui.compiler.runtime_locations import SourceLocations
+from viewbolt_ui.compiler.browser_transcrypt import compile_browser_app
+from viewbolt_ui.compiler.runtime_locations import SourceLocations
 
 
 @unittest.skipUnless(shutil.which("node"), "requires Node")
@@ -26,9 +26,9 @@ class ExpressionTests(unittest.TestCase):
                                         locations=SourceLocations(root, True) if debug else None)
             script = """
 for (const key of ['requests', 'random', 'math', 'json']) {
-    globalThis['__streamx_'+key] = {configureExceptions(){}, configurePythonTypes(){}};
+    globalThis['__viewbolt_'+key] = {configureExceptions(){}, configurePythonTypes(){}};
 }
-globalThis.__streamx_adapter = {json: data => console.log(JSON.stringify(data))};
+globalThis.__viewbolt_adapter = {json: data => console.log(JSON.stringify(data))};
 const app = await import(process.argv[2]);
 await app.runApp();
 """
@@ -39,7 +39,7 @@ await app.runApp();
 
     def test_walrus_short_circuit_and_comprehension(self):
         result = self.run_js("""
-import streamx as st
+import viewbolt as st
 def parse(lines):
     rows = []
     for raw in lines:
@@ -63,7 +63,7 @@ st.json([parse([" ", " #test", " a "]), before, data, last, calls])
 
     def test_nested_scopes_and_while(self):
         self.assertEqual(self.run_js("""
-import streamx as st
+import viewbolt as st
 from helper import count_down
 x = 55
 st.json([count_down(3), count_down(1), x])
@@ -77,7 +77,7 @@ def count_down(x):
 
     def test_generator_tags_and_bitmask(self):
         self.assertEqual(self.run_js("""
-import streamx as st
+import viewbolt as st
 def tokens():
     yield 0, "prod"
     yield 1, "audit"
@@ -90,14 +90,14 @@ st.json([sorted(list(merged)), sorted(list(tags & {"prod"})), len(tags), 6 & 3])
 
     def test_decimal_rounding_and_sum(self):
         self.assertEqual(self.run_js("""
-import streamx as st
+import viewbolt as st
 total = sum(n for n in [97.8, 63.75, 19.0, 12.8])
 st.json([total, round(total / 4, 3), round(2.675, 2), round(-1.25, 1), round(1.75, 1)])
 """), [193.35, 48.337, 2.67, -1.2, 1.8])
 
     def test_shadowed_builtins_and_other_methods(self):
         self.assertEqual(self.run_js("""
-import streamx as st
+import viewbolt as st
 class Example:
     def union(self, x, y):
         return x - y

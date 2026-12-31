@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 import math
 
 n = st.slider("Number", 1, 100, 25)

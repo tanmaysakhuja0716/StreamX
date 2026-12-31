@@ -1,6 +1,6 @@
-# Getting Started with StreamX
+# Getting Started with ViewBolt
 
-StreamX allows developers to write interactive frontend
+ViewBolt allows developers to write interactive frontend
 applications in Python while executing supported application
 logic directly in the browser.
 
@@ -8,7 +8,7 @@ logic directly in the browser.
 
 - Python 3.9 or newer
 - A modern web browser
-- StreamX installation
+- ViewBolt installation
 
 Development and installation testing has been performed
 using Python 3.13.
@@ -18,13 +18,13 @@ production builds with SPA routing.
 
 ## Installation
 
-Install the latest published StreamX release from PyPI.
+Install the latest published ViewBolt release from PyPI.
 
-    python -m pip install streamx-ui
+    python -m pip install viewbolt-ui
 
 Upgrade an existing installation.
 
-    python -m pip install --upgrade streamx-ui
+    python -m pip install --upgrade viewbolt-ui
 
 Alternatively, install from a local source checkout.
 
@@ -32,7 +32,7 @@ Alternatively, install from a local source checkout.
 
 ## Hybrid Runtime
 
-Hybrid runtime functionality is available in StreamX 0.7.0.
+Hybrid runtime functionality is available in ViewBolt 0.8.0.
 
 Install compatible Python packages in your build environment.
 
@@ -43,14 +43,14 @@ See [Hybrid Runtime](HYBRID_RUNTIME.md).
 Create app.py:
 
 ```python
-import streamx as st
+import viewbolt as st
 
 st.set_page_config(
     page_title="My Application",
     layout="wide"
 )
 
-st.title("Hello StreamX")
+st.title("Hello ViewBolt")
 
 name = st.text_input("Enter your name")
 
@@ -60,7 +60,7 @@ if name:
 
 ## Start Development
 
-    streamx run app.py
+    viewbolt run app.py
 
 Default address:
 
@@ -70,27 +70,27 @@ The browser opens automatically.
 
 To disable automatic browser opening:
 
-    streamx run app.py --no-browser
+    viewbolt run app.py --no-browser
 
 To enable diagnostics:
 
-    streamx run app.py --debug
+    viewbolt run app.py --debug
 
 To change the port:
 
-    streamx run app.py --port 9000
+    viewbolt run app.py --port 9000
 
 ## Development Workflow
 
 1. Write your application in Python.
-2. Start the StreamX development server.
+2. Start the ViewBolt development server.
 3. Modify and save your Python source.
-4. StreamX recompiles the application.
+4. ViewBolt recompiles the application.
 5. Preview the updated application in the browser.
 
 ## How Execution Works
 
-StreamX compiles supported Python code into JavaScript.
+ViewBolt compiles supported Python code into JavaScript.
 
 The browser executes frontend logic, handles widget
 interactions and manages application state using the
@@ -102,7 +102,7 @@ or build time.
 Applications requiring compatible additional Python
 modules can use the hybrid runtime powered by Brython.
 
-StreamX selects the required execution path based
+ViewBolt selects the required execution path based
 on supported application imports.
 
 A persistent Python UI execution server is not required
@@ -110,7 +110,7 @@ for the generated production application.
 
 ## Generate a Production Build
 
-    streamx build app.py --output production
+    viewbolt build app.py --output production
 
 Preview:
 
@@ -133,3 +133,5 @@ and its frontend assets.
 See [reactive execution](REACTIVE_RUNTIME.md) for automatic mode selection, HTTP examples and fallback rules.
 
 See the [release notes](RELEASE_NOTES.md).
+
+[Upgrade an existing app](MIGRATION.md)

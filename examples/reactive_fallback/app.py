@@ -1,5 +1,5 @@
-# streamx: reactive
-import streamx as st
+# viewbolt: reactive
+import viewbolt as st
 import math
 
 x = st.slider("Square root", 1, 100, 25)

@@ -1,5 +1,5 @@
-# streamx: reactive
-import streamx as st
+# viewbolt: reactive
+import viewbolt as st
 
 a = st.slider("Number", 1, 100, 10)
 b = a * 2

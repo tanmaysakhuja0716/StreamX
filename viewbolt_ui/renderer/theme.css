@@ -1,0 +1,910 @@
+:root {
+    color-scheme: light;
+
+    --sx-primary: #ff4b4b;
+    --sx-primary-hover: #e63e3e;
+    --sx-background: #ffffff;
+    --sx-secondary: #f0f2f6;
+    --sx-text: #31333f;
+    --sx-muted: #737780;
+    --sx-border: #d9dce3;
+    --sx-input: #f0f2f6;
+    --sx-radius: 8px;
+
+    --sx-success-bg: #dcfce7;
+    --sx-success-text: #166534;
+    --sx-error-bg: #fee2e2;
+    --sx-error-text: #991b1b;
+    --sx-warning-bg: #fef3c7;
+    --sx-warning-text: #92400e;
+    --sx-info-bg: #dbeafe;
+    --sx-info-text: #1e40af;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --sx-primary: #ff4b4b;
+    --sx-primary-hover: #ff6868;
+    --sx-background: #0e1117;
+    --sx-secondary: #262730;
+    --sx-text: #fafafa;
+    --sx-muted: #a3a8b3;
+    --sx-border: #41444e;
+    --sx-input: #262730;
+
+    --sx-success-bg: #153b2a;
+    --sx-success-text: #86efac;
+    --sx-error-bg: #451e25;
+    --sx-error-text: #fca5a5;
+    --sx-warning-bg: #42351a;
+    --sx-warning-text: #fde68a;
+    --sx-info-bg: #172e4d;
+    --sx-info-text: #93c5fd;
+}
+
+body {
+    background: var(--sx-background);
+    color: var(--sx-text);
+    font-family: -apple-system, BlinkMacSystemFont,
+                 "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+#app {
+    background: var(--sx-background);
+    color: var(--sx-text);
+    box-shadow: none;
+    border-radius: 0;
+    padding: 64px 32px 48px;
+}
+
+h1, h2, h3, h4 {
+    color: var(--sx-text);
+    line-height: 1.3;
+}
+
+label {
+    color: var(--sx-text);
+}
+
+input, textarea, select, button {
+    font: inherit;
+}
+
+input:not([type="checkbox"]):not([type="radio"])
+     :not([type="range"]):not([type="color"]) {
+    color: var(--sx-text);
+}
+
+#app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+#app textarea,
+#app select {
+    background: var(--sx-input);
+    color: var(--sx-text);
+    border: 1px solid var(--sx-border);
+    border-radius: var(--sx-radius);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--sx-muted);
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+    accent-color: var(--sx-primary);
+}
+
+#app input:focus,
+#app textarea:focus,
+#app select:focus {
+    outline: 1px solid var(--sx-primary);
+    border-color: var(--sx-primary);
+}
+
+#app button {
+    background: var(--sx-background);
+    color: var(--sx-text);
+    border: 1px solid var(--sx-border);
+    border-radius: var(--sx-radius);
+}
+
+#app button:hover {
+    border-color: var(--sx-primary);
+    color: var(--sx-primary);
+}
+
+#app button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#app .viewbolt-form-submit,
+#app .viewbolt-chat-input button,
+#app .viewbolt-link-button {
+    background: var(--sx-primary);
+    color: white;
+    border-color: var(--sx-primary);
+}
+
+#app button.active,
+#app .viewbolt-pill.active {
+    background: var(--sx-primary);
+    color: white;
+    border-color: var(--sx-primary);
+}
+
+.viewbolt-sidebar,
+.viewbolt-spinner,
+.viewbolt-chat-message,
+.viewbolt-popover-content,
+.viewbolt-json {
+    background: var(--sx-secondary);
+    color: var(--sx-text);
+}
+
+.viewbolt-container,
+.viewbolt-container-bordered,
+.viewbolt-expander,
+.viewbolt-form,
+.viewbolt-status,
+.viewbolt-chart,
+.viewbolt-help,
+.viewbolt-popover-content,
+.viewbolt-chat-message,
+.viewbolt-tab-buttons,
+.viewbolt-navigation {
+    border-color: var(--sx-border);
+}
+
+.viewbolt-dataframe-table th,
+.viewbolt-data-editor-table th,
+.viewbolt-table th {
+    background: var(--sx-secondary);
+    color: var(--sx-text);
+}
+
+.viewbolt-dataframe-table th,
+.viewbolt-dataframe-table td,
+.viewbolt-data-editor-table th,
+.viewbolt-data-editor-table td,
+.viewbolt-table th,
+.viewbolt-table td {
+    border-color: var(--sx-border);
+}
+
+.viewbolt-dialog {
+    background: var(--sx-background);
+    color: var(--sx-text);
+}
+
+.viewbolt-success {
+    background: var(--sx-success-bg);
+    color: var(--sx-success-text);
+}
+
+.viewbolt-error,
+.viewbolt-exception {
+    background: var(--sx-error-bg);
+    color: var(--sx-error-text);
+}
+
+.viewbolt-warning {
+    background: var(--sx-warning-bg);
+    color: var(--sx-warning-text);
+    border-color: transparent;
+}
+
+.viewbolt-info,
+.viewbolt-badge {
+    background: var(--sx-info-bg);
+    color: var(--sx-info-text);
+}
+
+.viewbolt-rendered pre,
+pre.viewbolt-rendered {
+    background: var(--sx-secondary);
+    color: var(--sx-text);
+}
+
+.viewbolt-chart-grid {
+    stroke: var(--sx-border);
+}
+
+.viewbolt-chart-line {
+    stroke: var(--sx-primary);
+}
+
+.viewbolt-chart-point,
+.viewbolt-chart-bar,
+.viewbolt-chart-area {
+    fill: var(--sx-primary);
+}
+
+.viewbolt-chart svg text {
+    fill: var(--sx-text);
+}
+
+.viewbolt-page-link {
+    color: var(--sx-primary);
+}
+
+hr {
+    border: none;
+    border-top: 1px solid var(--sx-border);
+}
+
+#viewbolt-theme-control {
+    position: fixed;
+    top: 14px;
+    right: 20px;
+    z-index: 9999;
+}
+
+#viewbolt-theme-control select {
+    padding: 8px 12px;
+    border-radius: var(--sx-radius);
+    background: var(--sx-secondary);
+    color: var(--sx-text);
+    border: 1px solid var(--sx-border);
+    cursor: pointer;
+    font-size: 14px;
+}
+/* Number input sizing */
+
+#app input[type="number"] {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    margin-top: 6px;
+    box-sizing: border-box;
+    font-size: 16px;
+}
+
+
+body {
+    font-family: var(
+        --sx-font,
+        -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
+    );
+}
+cat >> renderer/theme.css <<'CSS'
+
+/* Desktop sidebar layout */
+
+:root {
+    --sx-sidebar-width: 300px;
+}
+
+body.viewbolt-has-sidebar {
+    padding-left: var(--sx-sidebar-width);
+}
+
+#app > .viewbolt-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+
+    width: var(--sx-sidebar-width);
+    max-width: none;
+    height: 100vh;
+
+    margin: 0;
+    padding: 64px 22px 24px;
+
+    border-radius: 0;
+    border-right: 1px solid var(--sx-border);
+
+    background: var(--sx-secondary);
+    color: var(--sx-text);
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    z-index: 1000;
+}
+
+body.viewbolt-sidebar-collapsed {
+    padding-left: 0;
+}
+
+body.viewbolt-sidebar-collapsed #app > .viewbolt-sidebar {
+    display: none;
+}
+
+body.viewbolt-wide #app {
+    width: 100%;
+    max-width: none;
+}
+
+#viewbolt-sidebar-toggle {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--sx-secondary);
+    color: var(--sx-text);
+
+    border: 1px solid var(--sx-border);
+    border-radius: 8px;
+
+    cursor: pointer;
+    z-index: 1001;
+}
+
+#viewbolt-sidebar-toggle:hover {
+    color: var(--sx-primary);
+    border-color: var(--sx-primary);
+}
+
+#viewbolt-sidebar-toggle[hidden] {
+    display: none;
+}
+
+#app > .viewbolt-sidebar input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+#app > .viewbolt-sidebar select,
+#app > .viewbolt-sidebar textarea {
+    width: 100%;
+    min-width: 0;
+}
+
+
+
+/* Desktop sidebar layout */
+
+:root {
+    --sx-sidebar-width: 300px;
+}
+
+body.viewbolt-has-sidebar {
+    padding-left: var(--sx-sidebar-width);
+}
+
+#app > .viewbolt-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+
+    width: var(--sx-sidebar-width);
+    max-width: none;
+    height: 100vh;
+
+    margin: 0;
+    padding: 64px 22px 24px;
+
+    border-radius: 0;
+    border-right: 1px solid var(--sx-border);
+
+    background: var(--sx-secondary);
+    color: var(--sx-text);
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    z-index: 1000;
+}
+
+body.viewbolt-sidebar-collapsed {
+    padding-left: 0;
+}
+
+body.viewbolt-sidebar-collapsed #app > .viewbolt-sidebar {
+    display: none;
+}
+
+body.viewbolt-wide #app {
+    width: 100%;
+    max-width: none;
+}
+
+#viewbolt-sidebar-toggle {
+    position: fixed;
+    top: 14px;
+    left: 16px;
+
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--sx-secondary);
+    color: var(--sx-text);
+
+    border: 1px solid var(--sx-border);
+    border-radius: 8px;
+
+    cursor: pointer;
+    z-index: 1001;
+}
+
+#viewbolt-sidebar-toggle:hover {
+    color: var(--sx-primary);
+    border-color: var(--sx-primary);
+}
+
+#viewbolt-sidebar-toggle[hidden] {
+    display: none;
+}
+
+#app > .viewbolt-sidebar input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+#app > .viewbolt-sidebar select,
+#app > .viewbolt-sidebar textarea {
+    width: 100%;
+    min-width: 0;
+}
+
+
+/* Default widget sizing */
+
+#app .viewbolt-widget {
+    width: 100%;
+}
+
+#app .viewbolt-widget select,
+#app input[type="text"],
+#app input[type="password"] {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    box-sizing: border-box;
+}
+
+
+/* Compact and consistent input sizing */
+
+#app input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+#app select:not([multiple]) {
+    height: 38px;
+    min-height: 38px;
+    padding: 7px 12px;
+    margin-top: 6px;
+    box-sizing: border-box;
+    font-size: 14px;
+    line-height: 22px;
+}
+
+/* Password consistency */
+
+#app input[type="password"],
+#app input[type="text"] {
+    height: 38px;
+    min-height: 38px;
+    width: 100%;
+}
+
+/* Text area */
+
+#app textarea {
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Data editor cells */
+
+#app .viewbolt-data-editor-table input {
+    height: 32px;
+    min-height: 32px;
+    margin-top: 0;
+    padding: 4px 8px;
+}
+
+
+/* Data grid improvements */
+
+.viewbolt-dataframe-table,
+.viewbolt-data-editor-table,
+.viewbolt-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.viewbolt-dataframe-table th,
+.viewbolt-data-editor-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    white-space: nowrap;
+}
+
+.viewbolt-dataframe-table td,
+.viewbolt-dataframe-table th,
+.viewbolt-data-editor-table td,
+.viewbolt-data-editor-table th {
+    padding: 8px 12px;
+}
+
+#app .viewbolt-data-editor-table input:not([type="checkbox"]),
+#app .viewbolt-data-editor-table select {
+    width: 100%;
+    height: 32px;
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 8px;
+}
+
+.viewbolt-data-editor-add {
+    margin-top: 10px;
+}
+
+
+/* Dynamic components */
+
+.viewbolt-progress progress {
+    width: 100%;
+    height: 8px;
+    accent-color: var(--sx-primary, #ff4b4b);
+}
+
+.viewbolt-progress-text {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.viewbolt-status[data-status-state="running"] > summary {
+    color: inherit;
+}
+
+.viewbolt-status[data-status-state="complete"] > summary {
+    color: #16a34a;
+}
+
+.viewbolt-status[data-status-state="error"] > summary {
+    color: #ff4b4b;
+}
+
+
+.viewbolt-managed-dialog {
+    max-width: calc(100vw - 40px);
+    max-height: 85vh;
+    padding: 24px;
+    border: 1px solid #8885;
+    border-radius: 12px;
+    background: var(--sx-bg, Canvas);
+    color: var(--sx-text, CanvasText);
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.viewbolt-managed-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.viewbolt-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.viewbolt-dialog-header h2 {
+    margin: 0;
+}
+
+.viewbolt-dialog-header button {
+    background: transparent;
+    color: inherit;
+    border: none;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+
+.viewbolt-image-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.viewbolt-image-group figure {
+    margin: 0;
+    max-width: 100%;
+}
+
+.viewbolt-image-group figcaption {
+    text-align: center;
+    font-size: 13px;
+    opacity: 0.75;
+    margin-top: 6px;
+}
+
+.viewbolt-uploaded-file {
+    padding: 8px 12px;
+    font-size: 13px;
+    border: 1px solid #8883;
+    border-radius: 6px;
+    margin-top: 6px;
+}
+
+.viewbolt-chat-input {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.viewbolt-chat-input textarea {
+    flex: 1;
+    min-width: 0;
+    resize: vertical;
+}
+
+.viewbolt-chat-input button {
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 20px;
+}
+
+.viewbolt-chat-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+}
+
+.viewbolt-chat-message[data-role="assistant"] {
+    background: #8881;
+}
+
+.viewbolt-chat-role {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: #8882;
+}
+
+.viewbolt-chat-role img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.viewbolt-chat-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.viewbolt-feedback-buttons button.active {
+    color: #ff4b4b;
+    border-color: #ff4b4b;
+    background: #ff4b4b15;
+}
+
+.viewbolt-link-button[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+[data-variant="primary"] {
+    background: #ff4b4b !important;
+    color: white !important;
+}
+
+.viewbolt-popover {
+    position: relative;
+}
+
+.viewbolt-popover-content[hidden] {
+    display: none !important;
+}
+
+
+/* Primary button hover fix */
+
+#app .viewbolt-form-submit:hover,
+#app .viewbolt-chat-input button:hover,
+#app button[data-variant="primary"]:hover,
+#app .viewbolt-link-button:hover {
+    background: var(--sx-primary);
+    border-color: var(--sx-primary);
+    color: white;
+    filter: brightness(0.90);
+}
+
+#app button.active:hover,
+#app .viewbolt-pill.active:hover {
+    color: white;
+}
+
+
+#app button.viewbolt-form-submit,
+#app button.viewbolt-form-submit:hover,
+#app button.viewbolt-form-submit:focus,
+#app button.viewbolt-form-submit:active {
+    color: #ffffff !important;
+    background-color: var(--sx-primary, #ff4b4b) !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1;
+}
+
+#app button.viewbolt-form-submit:hover:not(:disabled) {
+    filter: brightness(0.9);
+}
+
+
+#app button.viewbolt-form-submit:hover {
+    color: white !important;
+    -webkit-text-fill-color: white !important;
+    background: #e63e3e !important;
+}
+
+
+/* Prevent layout shifts during reruns */
+
+#app {
+    overflow-anchor: none;
+}
+
+.viewbolt-feedback-buttons button {
+    box-sizing: border-box;
+    border-width: 1px;
+    min-width: 38px;
+    min-height: 38px;
+}
+
+.viewbolt-feedback-buttons button:hover,
+.viewbolt-feedback-buttons button.active {
+    border-width: 1px;
+}
+
+
+.viewbolt-markdown {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.viewbolt-markdown pre {
+    padding: 16px;
+    border-radius: 8px;
+    background: var(--sx-secondary-bg, rgba(128,128,128,0.12));
+    overflow-x: auto;
+}
+
+.viewbolt-markdown table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.viewbolt-markdown th,
+.viewbolt-markdown td {
+    border: 1px solid var(--sx-border);
+    padding: 8px 12px;
+}
+
+.viewbolt-markdown a {
+    color: var(--sx-primary);
+}
+
+.viewbolt-markdown blockquote {
+    border-left: 4px solid var(--sx-border);
+    padding-left: 16px;
+    margin-left: 0;
+}
+
+.viewbolt-markdown img {
+    max-width: 100%;
+}
+
+
+.viewbolt-metric {
+    box-sizing: border-box;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.viewbolt-metric-label {
+    font-size: 14px;
+    color: var(--sx-text);
+}
+
+.viewbolt-metric-value {
+    font-size: 32px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.viewbolt-metric-delta {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+
+#viewbolt-page-menu {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+    z-index: 2000;
+    color: var(--sx-text);
+}
+
+#viewbolt-page-menu summary {
+    cursor: pointer;
+    list-style: none;
+    font-size: 24px;
+    padding: 2px 10px;
+}
+
+.viewbolt-menu-panel {
+    position: absolute;
+    right: 0;
+    min-width: 180px;
+    padding: 8px;
+    background: var(--sx-background);
+    border: 1px solid var(--sx-border);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+.viewbolt-menu-panel a,
+.viewbolt-menu-panel button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    text-decoration: none;
+    color: var(--sx-text);
+    background: transparent;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.viewbolt-menu-panel a:hover,
+.viewbolt-menu-panel button:hover {
+    background: var(--sx-secondary);
+}
+
+#viewbolt-theme-control {
+    right: 60px;
+}
+
+
+.viewbolt-camera-input {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 100%;
+}
+
+.viewbolt-camera-input video,
+.viewbolt-camera-input img {
+    width: 100%;
+    max-width: 640px;
+    border-radius: 10px;
+    object-fit: contain;
+}
+
+.viewbolt-camera-input [hidden] {
+    display: none !important;
+}
+
+.viewbolt-camera-input button {
+    align-self: flex-start;
+}
+

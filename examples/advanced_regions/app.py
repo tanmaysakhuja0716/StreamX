@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 
 qty = st.slider("Quantity", 1, 100, 5)
 age = st.slider("Age", 1, 100, 4)

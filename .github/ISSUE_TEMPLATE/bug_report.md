@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a StreamX bug
+about: Report a ViewBolt bug
 title: "[BUG] "
 labels: bug
 ---
@@ -21,7 +21,7 @@ labels: bug
 
 ## Environment
 
-- StreamX version:
+- ViewBolt version:
 - Python version:
 - Operating system:
 - Browser:

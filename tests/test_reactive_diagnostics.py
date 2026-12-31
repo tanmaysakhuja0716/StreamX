@@ -2,7 +2,7 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,13 +16,13 @@ class DiagnosticTests(unittest.TestCase):
 
     def test_http_original_line(self):
         scope = {}
-        source = ('import streamx as st\nimport requests\n\n'
+        source = ('import viewbolt as st\nimport requests\n\n'
                   'r = requests.get("url")\nst.write(r.text)\n\nimport math\n')
         exec(reactive_exports(source), scope)
         self.assertEqual(scope["sx_reactive_reason"], "line 7: untracked import math")
 
     def test_fallback_categories(self):
-        src = (ROOT / "streamx_ui/renderer/engine.js").read_text()
+        src = (ROOT / "viewbolt_ui/renderer/engine.js").read_text()
         code = src[src.index("function fullDiagnostic("):src.index("function publishFull(")]
         subprocess.run(["node", "--input-type=module"], input=code + """
 import assert from 'node:assert/strict';

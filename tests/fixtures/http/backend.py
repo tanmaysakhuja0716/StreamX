@@ -37,7 +37,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if url.path in ("/sx-lines", "/sx-charset", "/sx-bytes", "/sx-bad", "/sx-304"):
             payload = {
-                "/sx-lines": "café\r\n\r\nStreamX🙂\nend".encode("utf-8"),
+                "/sx-lines": "café\r\n\r\nViewBolt🙂\nend".encode("utf-8"),
                 "/sx-charset": b"caf\xe9|one|two",
                 "/sx-bytes": bytes([255, 0, 65, 10, 66]),
                 "/sx-bad": b"{bad",

@@ -185,7 +185,7 @@ if st.button("HTTP session stream"):
     download.close()
     plain = downloads.get(BASE + "/users", stream=False)
     downloads.close()
-    if rows == ["café", "", "StreamX🙂", "end"] and len(plain.json()) == 3:
+    if rows == ["café", "", "ViewBolt🙂", "end"] and len(plain.json()) == 3:
         st.write("Unicode stream passed")
 
 if st.button("HTTP charset"):

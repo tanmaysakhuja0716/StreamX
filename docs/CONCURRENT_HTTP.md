@@ -1,6 +1,6 @@
 # Concurrent HTTP requests
 
-StreamX extends the browser Requests adapter with two explicit batch methods.
+ViewBolt extends the browser Requests adapter with two explicit batch methods.
 Both return results in input order. Existing calls keep their normal ordering.
 Use independent operations only. Each concurrent request can finish in any order.
 
@@ -28,7 +28,7 @@ responses = client.request_many([
 ], timeout=10, max_concurrency=2)
 ```
 
-- Both methods work on the module and on a Session. They are StreamX extensions.
+- Both methods work on the module and on a Session. They are ViewBolt extensions.
 - The limit is per batch, defaults to 4, and accepts integers from 1 through 32.
   It includes in-progress retries. The browser and server may allow less concurrency.
 - Responses are buffered. Streaming is supported through individual calls only.
@@ -54,6 +54,6 @@ with scalar values. A replaced batch cancels obsolete reads. Other patterns
 including mixed calls use ordinary application execution with concurrent I/O.
 
 For a local comparison, start `python server.py` in the example directory and
-`streamx run app.py` in a second terminal there. Run each button once, waiting
+`viewbolt run app.py` in a second terminal there. Run each button once, waiting
 for completion. The server measures from the first arrival until the third
 delay finishes. Its peak counts simultaneous handlers, not open sockets.

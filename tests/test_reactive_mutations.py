@@ -1,7 +1,7 @@
 import unittest
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
-PREFIX = '# streamx: reactive\nimport streamx as st\nx = st.slider("X", 1, 9)\n'
+PREFIX = '# viewbolt: reactive\nimport viewbolt as st\nx = st.slider("X", 1, 9)\n'
 
 
 def compile_case(body):

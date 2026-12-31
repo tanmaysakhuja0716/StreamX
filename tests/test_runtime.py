@@ -1,6 +1,6 @@
 from playwright.sync_api import expect
 
-STREAMX_FIXTURE = "basic"
+VIEWBOLT_FIXTURE = "basic"
 
 
 def test_browser_errors(page):
@@ -11,7 +11,7 @@ def test_browser_errors(page):
     page.reload()
 
     expect(
-        page.get_by_text("StreamX Browser Test", exact=True)
+        page.get_by_text("ViewBolt Browser Test", exact=True)
     ).to_be_visible(timeout=15000)
 
     for i in range(1, 6):

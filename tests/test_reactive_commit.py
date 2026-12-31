@@ -3,11 +3,11 @@ from pathlib import Path
 import subprocess
 import unittest
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
-CORE = Path(__file__).resolve().parents[1] / "streamx_ui" / "renderer" / "core"
-APP = 'import streamx as st\nname = st.text_input("Name", "TJ")\nst.write(name)\n'
-OPT = "# streamx: reactive\n"
+CORE = Path(__file__).resolve().parents[1] / "viewbolt_ui" / "renderer" / "core"
+APP = 'import viewbolt as st\nname = st.text_input("Name", "TJ")\nst.write(name)\n'
+OPT = "# viewbolt: reactive\n"
 
 
 class CommitTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class CommitTests(unittest.TestCase):
         adapter = (CORE / "streamlit_adapter.js").read_text()
         browser = (CORE / "reactive_browser.js").read_text()
         marker = next(line for line in browser.splitlines()
-                      if 'Object.defineProperty(refresh, "streamxReactiveCommit"' in line)
+                      if 'Object.defineProperty(refresh, "viewboltReactiveCommit"' in line)
         start = adapter.index("const update = async () =>", adapter.index("const liveEnabled"))
         end = adapter.index("};", adapter.index("scheduleRerun(widgetRerun,", start)) + 2
         script = (CORE / "scheduler.js").read_text() + """

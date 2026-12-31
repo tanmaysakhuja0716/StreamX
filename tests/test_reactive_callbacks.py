@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 import beniget
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
-APP = """import streamx as st
+APP = """import viewbolt as st
 st.session_state.setdefault("count", 0)
 def add(step):
     st.session_state.count += step
@@ -28,7 +28,7 @@ def graph(source):
     return json.loads(scope["sx_reactive_graph"])
 
 
-@patch.dict(os.environ, STREAMX_ADVANCED="1")
+@patch.dict(os.environ, VIEWBOLT_ADVANCED="1")
 class CallbackTests(unittest.TestCase):
     def test_resolves_functions(self):
         with patch.object(beniget, "DefUseChains", wraps=beniget.DefUseChains) as du:
@@ -69,13 +69,13 @@ if ui.button('Run', on_click=run):
 
     def test_ordinary_widget_skips_beniget(self):
         with patch.object(beniget, "DefUseChains") as du:
-            graph('import streamx as st\nif st.button("Go"): st.info("OK")')
+            graph('import viewbolt as st\nif st.button("Go"): st.info("OK")')
             du.assert_not_called()
 
     def test_disabled_planner(self):
-        with patch.dict(os.environ, STREAMX_ADVANCED="0"):
+        with patch.dict(os.environ, VIEWBOLT_ADVANCED="0"):
             self.assertIn("sx_reactive_reason", reactive_exports(APP))
-        self.assertIn("sx_reactive_reason", reactive_exports("# streamx: full\n" + APP))
+        self.assertIn("sx_reactive_reason", reactive_exports("# viewbolt: full\n" + APP))
 
     def test_rejects_unsafe_callbacks_as_a_whole(self):
         for old, new in [

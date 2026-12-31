@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 
 def plan(source):
@@ -24,7 +24,7 @@ class RealtimePlanTests(unittest.TestCase):
         self.assertEqual(send, [dict(channel="room", operation="send", input="message")])
 
     def test_one_subscription_two_independent_fields(self):
-        graph = plan("""import streamx as ui
+        graph = plan("""import viewbolt as ui
 feed = ui.sse("/events")
 ui.write(feed.status)
 ui.text(feed.latest)
@@ -41,4 +41,4 @@ ui.write(feed.get_status())
                      'if st.button("x"):\n    feed.send("hi")',
                      'other = st.sse("/events")', 'st.write(feed.get_messages())'):
             with self.subTest(body=body):
-                self.assertIsNone(plan('import streamx as st\nfeed = st.sse("/events")\n' + body))
+                self.assertIsNone(plan('import viewbolt as st\nfeed = st.sse("/events")\n' + body))

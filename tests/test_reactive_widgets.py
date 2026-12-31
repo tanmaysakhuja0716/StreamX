@@ -4,7 +4,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 
 def export(source):
@@ -22,7 +22,7 @@ def graph(source):
 
 class ReactiveWidgetTests(unittest.TestCase):
     def test_registration(self):
-        app = """import streamx as st
+        app = """import viewbolt as st
 st.title("Technical App")
 name=st.text_input("Enter name: ")
 if name:
@@ -38,7 +38,7 @@ if st.button("Continue",disabled=not name):
         self.assertTrue(nodes[4]['pulse'])
         self.assertEqual(set(nodes[5]['parents']), {1, 4})
         self.assertTrue(nodes[5]['track_reads'])
-        self.assertIn('sx_reactive_reason', export('# streamx: full\n' + app))
+        self.assertIn('sx_reactive_reason', export('# viewbolt: full\n' + app))
 
     def test_aliases_inline_controls_and_fresh_names(self):
         g = graph("""import streamlit as ui
@@ -57,7 +57,7 @@ ui.write(ui.slider("Count", 1, 5))
         self.assertEqual(g['inputs']['_sx_input_1'], 0)
 
     def test_control_metadata(self):
-        g = graph("""import streamx as st
+        g = graph("""import viewbolt as st
 enabled = st.toggle("Enabled")
 label = st.text_input("Label", disabled=not enabled)
 send = st.button("Save", key="one", disabled=not label)
@@ -72,7 +72,7 @@ if st.button("Save", key="two"):
         self.assertEqual(sum('disabled_by' in n for n in g['nodes']), 2)
 
     def test_unsafe_calls_stay_full(self):
-        prefix = 'import streamx as st\nflag = st.checkbox("Flag")\n'
+        prefix = 'import viewbolt as st\nflag = st.checkbox("Flag")\n'
         for body in [
             'if flag and st.button("Only sometimes"): st.write(1)',
             'if st.button("A"): send_email()',
@@ -91,19 +91,19 @@ if st.button("Save", key="two"):
 
     def test_advanced_control_flow(self):
         import beniget
-        src = """import streamx as st
+        src = """import viewbolt as st
 st.title("Totals")
 qty = st.slider("Quantity", 1, 20, 3)
 total = sum(i*i for i in range(qty))
 if st.button("Total", disabled=qty < 2):
     st.success(total)
 """
-        with patch.dict(os.environ, STREAMX_ADVANCED='1'), patch.object(
+        with patch.dict(os.environ, VIEWBOLT_ADVANCED='1'), patch.object(
                 beniget, "DefUseChains", wraps=beniget.DefUseChains) as tracker:
             g = graph(src)
             tracker.assert_called()
         self.assertEqual(g['planner'], 'advanced')
         self.assertEqual(g['nodes'][2]['parents'], [1])
         self.assertEqual(set(g['nodes'][-1]['parents']), {2, 4})
-        with patch.dict(os.environ, STREAMX_ADVANCED='0'):
+        with patch.dict(os.environ, VIEWBOLT_ADVANCED='0'):
             self.assertIn('sx_reactive_reason', export(src))

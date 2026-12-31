@@ -7,14 +7,14 @@ import unittest
 class TextFastTests(unittest.TestCase):
     def test_direct_and_fallback(self):
         root = Path(__file__).resolve().parents[1]
-        src = (root / "streamx_ui/renderer/core/reactive_browser.js").read_text()
+        src = (root / "viewbolt_ui/renderer/core/reactive_browser.js").read_text()
         render = src[src.index("    function renderOutputs("):src.index("    function syncSections(")]
         leaf = src[src.index("function plainTextLeaf("):]
         script = render + leaf + """
 import assert from 'node:assert/strict';
 const textStats = {direct:0, unchanged:0};
 const text = {nodeType:3, data:'old'};
-const node = {tagName:'P', dataset:{streamxType:'text',streamxRenderKey:'reactive/0/0'},
+const node = {tagName:'P', dataset:{viewboltType:'text',viewboltRenderKey:'reactive/0/0'},
     childNodes:[text], firstChild:text};
 const slot = {childNodes:[node], firstChild:node};
 const slots = new Map([[0,slot]]);
@@ -35,12 +35,12 @@ for (const change of [{method:'write'},{method:'title'},{args:[23]},
     renderOutputs([{...record,...change}]);
 }
 assert.equal(normal,6);
-node.dataset.streamxType='title';
+node.dataset.viewboltType='title';
 renderOutputs([record]);
-node.dataset.streamxType='text';
-node.dataset.streamxRenderKey='other';
+node.dataset.viewboltType='text';
+node.dataset.viewboltRenderKey='other';
 renderOutputs([record]);
-node.dataset.streamxRenderKey='reactive/0/0';
+node.dataset.viewboltRenderKey='reactive/0/0';
 text.nodeType=1;
 renderOutputs([record]);
 assert.equal(normal,9);

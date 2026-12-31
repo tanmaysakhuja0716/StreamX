@@ -6,8 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
-from streamx_ui.compiler.browser_transcrypt import compile_browser_app
-from streamx_ui.compiler.runtime_locations import SourceLocations
+from viewbolt_ui.compiler.browser_transcrypt import compile_browser_app
+from viewbolt_ui.compiler.runtime_locations import SourceLocations
 
 
 class RuntimeLocationsTests(unittest.TestCase):
@@ -26,7 +26,7 @@ class RuntimeLocationsTests(unittest.TestCase):
         self.site = self.root / "site"
         self.site.mkdir()
         (self.site / "package.json").write_text('{"type":"module"}')
-        core = Path(__file__).resolve().parents[1] / "streamx_ui/renderer/core"
+        core = Path(__file__).resolve().parents[1] / "viewbolt_ui/renderer/core"
         for name in ["diagnostics.js", "python_locations.js", "friendly_errors.js"]:
             shutil.copyfile(core / name, self.site / name)
 
@@ -43,14 +43,14 @@ class RuntimeLocationsTests(unittest.TestCase):
 import assert from 'node:assert/strict';
 import {registerPythonLocations, pythonFrames} from './python_locations.js';
 import {reportError, getLastError} from './diagnostics.js';
-import {classifyStreamXError} from './friendly_errors.js';
+import {classifyViewBoltError} from './friendly_errors.js';
 for (const key of ['requests', 'random', 'math', 'json']) {
-    globalThis['__streamx_'+key] = {configureExceptions(){}, configurePythonTypes(){}};
+    globalThis['__viewbolt_'+key] = {configureExceptions(){}, configurePythonTypes(){}};
 }
-globalThis.__streamx_adapter = {write(){}, button:()=>true};
+globalThis.__viewbolt_adapter = {write(){}, button:()=>true};
 async function load(path) {
     const app = await import(path);
-    registerPythonLocations(new URL(path, import.meta.url), app.__streamx_locations__);
+    registerPythonLocations(new URL(path, import.meta.url), app.__viewbolt_locations__);
     return app;
 }
 """ + code
@@ -60,13 +60,13 @@ async function load(path) {
     def test_real_full_and_helper(self):
         (self.root / "helper.py").write_text(
             'def fail():\n    raise ValueError("Bad amount")\n')
-        source = 'import streamx as st\nfrom helper import fail\n\nif st.button("Run"):\n    fail()\n'
+        source = 'import viewbolt as st\nfrom helper import fail\n\nif st.button("Run"):\n    fail()\n'
         entry = self.build(source, True)
         self.node("const app = await load(" + json.dumps(entry) + ");" + """
 Error.stackTraceLimit = 64;
 await assert.rejects(async () => app.runApp(), e => {
     const saved = reportError(e);
-    assert.equal(classifyStreamXError(e, saved).code, "SX-204");
+    assert.equal(classifyViewBoltError(e, saved).code, "SX-204");
     assert.equal(saved.pythonFrames[0].file, "helper.py");
     assert.equal(saved.pythonFrames[0].line, 2);
     assert.match(saved.pythonFrames[0].source, /raise ValueError/);
@@ -76,15 +76,15 @@ await assert.rejects(async () => app.runApp(), e => {
 """)
 
     def test_reactive_and_production_isolation(self):
-        source = 'import streamx as st\nx=st.slider("X",0,10,1)\n# gap\ny=10/x\nst.write(y)\n'
+        source = 'import viewbolt as st\nx=st.slider("X",0,10,1)\n# gap\ny=10/x\nst.write(y)\n'
         path = self.build(source, False)
         self.assertNotIn("sxloc_", (self.site / path).read_text())
         prod = self.build(source)
-        self.assertNotIn("__streamx_locations__", (self.site / prod).read_text())
+        self.assertNotIn("__viewbolt_locations__", (self.site / prod).read_text())
         self.node("const app = await load(" + json.dumps(path) + ");" + """
 assert.throws(() => app.sx_reactive_blocks[1](0), e => {
     const saved = reportError(e);
-    assert.equal(classifyStreamXError(e, saved).code, "SX-201");
+    assert.equal(classifyViewBoltError(e, saved).code, "SX-201");
     assert.deepEqual(saved.pythonFrames[0], {file:"app.py",line:4,kind:"block"});
     return true;
 });
@@ -92,9 +92,9 @@ assert.throws(() => app.sx_reactive_blocks[1](0), e => {
 
     def test_browser_formats_and_unmapped_frames(self):
         self.node(r"""
-const base = "http://localhost:8765/transcrypt_builds/build_a/streamx_entry.js";
+const base = "http://localhost:8765/transcrypt_builds/build_a/viewbolt_entry.js";
 registerPythonLocations(base, {
-    version:1, modules:{"streamx_entry.js":[[20,22,0]]},
+    version:1, modules:{"viewbolt_entry.js":[[20,22,0]]},
     records:[["app.py",7,"statement"]]
 });
 for (const stack of ["doWork@"+base+":20:42", "    at x ("+base+"?v=123:22:1)",
@@ -103,7 +103,7 @@ for (const stack of ["doWork@"+base+":20:42", "    at x ("+base+"?v=123:22:1)",
     const saved = reportError(error);
     assert.equal(saved.pythonFrames[0].line, 7);
     assert.equal(getLastError().stack, stack);
-    assert.equal(classifyStreamXError(error, saved).code, "SX-212");
+    assert.equal(classifyViewBoltError(error, saved).code, "SX-212");
 }
 assert.equal(pythonFrames({sourceURL:base,line:20}, null)[0].line, 7);
 for (const stack of ["x@"+base+":19:5", "x@"+base+":23:1", null,
@@ -111,8 +111,8 @@ for (const stack of ["x@"+base+":19:5", "x@"+base+":23:1", null,
     "x@"+base.replace("localhost", "example.org")+":20:1"]) {
     assert.deepEqual(pythonFrames({}, stack), []);
 }
-const e = {name:"StreamXValidationError", message:"Did you mean 'title'?"};
-assert.equal(classifyStreamXError(e, reportError(e)), null);
+const e = {name:"ViewBoltValidationError", message:"Did you mean 'title'?"};
+assert.equal(classifyViewBoltError(e, reportError(e)), null);
 registerPythonLocations(base, undefined);
 assert.deepEqual(pythonFrames({}, "go@"+base+":20:1"), []);
 """)

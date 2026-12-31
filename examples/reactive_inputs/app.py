@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 
 st.title("Technical App")
 name = st.text_input("Enter name: ")

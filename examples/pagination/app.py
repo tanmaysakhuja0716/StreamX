@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 
 st.title("Order history")
 page = st.pagination(25, default=3, max_visible_pages=7, key="orders")

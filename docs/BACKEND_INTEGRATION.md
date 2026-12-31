@@ -1,13 +1,13 @@
 # Backend Integration
 
-StreamX separates frontend execution from backend services.
+ViewBolt separates frontend execution from backend services.
 
 The browser handles supported UI and application logic.
 A backend handles trusted operations and shared resources.
 
 ## Architecture
 
-    StreamX Browser Application
+    ViewBolt Browser Application
                 |
           HTTP / WebSocket
                 |
@@ -18,7 +18,7 @@ A backend handles trusted operations and shared resources.
 ## HTTP Requests
 
 ```python
-import streamlit as st
+import viewbolt as st
 import requests
 
 if st.button("Fetch Users"):
@@ -88,10 +88,10 @@ Start the backend:
 
     python -m uvicorn backend:app --port 9012
 
-Create the StreamX frontend app.py:
+Create the ViewBolt frontend app.py:
 
 ```python
-import streamlit as st
+import viewbolt as st
 import requests
 
 url = "http://127.0.0.1:9012/users"
@@ -118,16 +118,16 @@ if "users" in st.session_state:
     st.dataframe(st.session_state.users)
 ```
 
-Start StreamX:
+Start ViewBolt:
 
-    streamx run app.py
+    viewbolt run app.py
 
 This demonstration uses in-memory backend data.
 It is not a production authentication or database system.
 
 ## Streaming and WebSockets
 
-StreamX includes browser-side HTTP streaming and
+ViewBolt includes browser-side HTTP streaming and
 WebSocket runtime functionality.
 
 These capabilities support scenarios such as:
@@ -159,15 +159,15 @@ Moving frontend execution into the browser can reduce
 the need for server-side UI computation.
 
 Instead of using server CPU and memory for every supported
-frontend interaction, StreamX utilizes the computing
+frontend interaction, ViewBolt utilizes the computing
 resources already available on the user's device.
 
 Backend resource consumption still depends on API traffic,
 database operations and application-specific workloads.
 
-## Requests Compatibility in v0.7.0
+## Requests Compatibility in v0.8.0
 
-StreamX provides browser-compatible HTTP functionality
+ViewBolt provides browser-compatible HTTP functionality
 through its JavaScript Requests adapter.
 
 ### HTTP Features
@@ -189,7 +189,7 @@ through its JavaScript Requests adapter.
 
 ### Example
 
-    import streamx as st
+    import viewbolt as st
     import requests
 
     session = requests.Session()
@@ -212,7 +212,7 @@ Some native Requests functionality, including custom
 transport adapters, proxy configuration and certificate
 management, is unavailable.
 
-The StreamX Requests adapter provides a supported subset
+The ViewBolt Requests adapter provides a supported subset
 of the Python Requests API.
 
 ## Reactive execution
@@ -237,6 +237,6 @@ See [reactive execution](REACTIVE_RUNTIME.md) for automatic mode selection, HTTP
 
 - Use `import requests` or `import httpx2`. The browser bundles adapt selected upstream code through Transcrypt and use Fetch for network access.
 - HTTPX2 supports selected `Client` and `AsyncClient` operations, including building and sending prepared requests. For a local example, see `examples/http_ports`.
-- StreamX extends Requests with `get_many()` and `request_many()` on the module and on sessions. Independent requests run concurrently and results retain input order. The default concurrency limit is four.
+- ViewBolt extends Requests with `get_many()` and `request_many()` on the module and on sessions. Independent requests run concurrently and results retain input order. The default concurrency limit is four.
 - The `bearer_token` shortcut sets the Authorization header. Browser-managed cookies use the separate `credentials` option. Browser policies still apply to cookies, redirects and cross-origin requests.
 - Receive server-sent events with `st.sse()` or exchange messages with `st.websocket()`. See `examples/realtime`.

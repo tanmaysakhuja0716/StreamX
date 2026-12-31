@@ -1,10 +1,10 @@
 # Dynamic page paths
 
 The existing navigation API accepts nested paths and parameters. Run
-`streamx run app.py` from `examples/dynamic_routes` for a complete example.
+`viewbolt run app.py` from `examples/dynamic_routes` for a complete example.
 
 ```python
-import streamx as st
+import viewbolt as st
 
 def home():
     st.page_link("tickets/108", label="Open ticket")

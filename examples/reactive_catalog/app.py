@@ -1,5 +1,5 @@
-# streamx: reactive
-import streamx as st
+# viewbolt: reactive
+import viewbolt as st
 
 opened = st.checkbox("Show calculator")
 products = ["Book", "Pen", "Bag"]

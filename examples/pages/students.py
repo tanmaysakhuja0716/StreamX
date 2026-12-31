@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 import requests
 
 BASE = "http://127.0.0.1:9000"

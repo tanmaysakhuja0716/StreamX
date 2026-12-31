@@ -1,10 +1,10 @@
 import unittest
 
-from streamx_ui.compiler.reactive_blocks import build_blocks
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_blocks import build_blocks
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 
-BASE = """import streamx as st
+BASE = """import viewbolt as st
 qty = st.slider("Quantity", 1, 10, 2, key="units")
 person = st.text_input("Customer", "Tanmay", key="customer")
 """
@@ -33,7 +33,7 @@ st.write("Order", st.session_state.customer, bill)
 
     def test_conditional_session_reads(self):
         scope = {}
-        exec(reactive_exports("# streamx: reactive\n" + BASE +
+        exec(reactive_exports("# viewbolt: reactive\n" + BASE +
                               "v = st.session_state.customer if qty > 3 else 'Guest'"), scope)
         seen = []
         def read(i, value):
@@ -50,6 +50,6 @@ st.write("Order", st.session_state.customer, bill)
                 self.assertTrue(build_blocks(BASE + tail).fallback_reason)
 
     def test_read_before_widget(self):
-        p = build_blocks("import streamx as st\nst.write(st.session_state.units)\n"
+        p = build_blocks("import viewbolt as st\nst.write(st.session_state.units)\n"
                          "qty = st.slider('Q', 1, 10, key='units')")
         self.assertTrue(p.fallback_reason)

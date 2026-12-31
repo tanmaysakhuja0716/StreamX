@@ -1,6 +1,6 @@
 # Production Deployment
 
-StreamX generates standalone frontend applications
+ViewBolt generates standalone frontend applications
 containing compiled JavaScript and static assets.
 
 A persistent Python UI execution server is not
@@ -8,7 +8,7 @@ required to run the generated production application.
 
 ## Build
 
-    streamx build app.py --output production
+    viewbolt build app.py --output production
 
 The default output directory is dist.
 
@@ -36,7 +36,7 @@ general SPA fallback routing for nested URLs.
 
 Build an application for /myapp/:
 
-    streamx build app.py \
+    viewbolt build app.py \
         --output hosting/myapp \
         --base-path /myapp/
 
@@ -90,10 +90,10 @@ Compiled frontend code remains accessible to users.
 
 ## Hybrid Application Deployment
 
-Hybrid applications use the standard StreamX build
+Hybrid applications use the standard ViewBolt build
 command.
 
-    streamx build app.py --output production
+    viewbolt build app.py --output production
 
 Install compatible application dependencies in
 the build environment before compilation.
@@ -138,19 +138,19 @@ The user's browser performs supported frontend
 computation using local CPU and memory.
 
 This is the fundamental architectural motivation
-behind StreamX.
+behind ViewBolt.
 
 Traditional server-driven Python applications depend
 on server resources for application execution.
 
-StreamX distributes supported frontend computation
+ViewBolt distributes supported frontend computation
 across the devices of individual users rather than
 centralizing that computation on a Python UI server.
 
 Server-side resources are still required for backend
 services, databases, hosting and network delivery.
 
-StreamX reduces dependence on persistent server-side
+ViewBolt reduces dependence on persistent server-side
 UI execution rather than eliminating infrastructure.
 
 ## Verification Status
@@ -166,10 +166,10 @@ The following have been successfully tested locally:
 - Standalone package installation
 - Production builds from installed packages
 
-The official StreamX website has been deployed
-using a StreamX-generated static application on Vercel.
+The official ViewBolt website has been deployed
+using a ViewBolt-generated static application on Vercel.
 
-See [Official Website](https://streamx-official.vercel.app).
+See [Official Website](https://github.com/tanmaysakhuja0716/ViewBolt).
 
 Hybrid production builds have been tested locally.
 Cloud deployment of hybrid applications requires

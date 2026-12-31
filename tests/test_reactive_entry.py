@@ -3,9 +3,9 @@ import ast
 import json
 import unittest
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
-APP = """import streamx as st
+APP = """import viewbolt as st
 a = st.slider("Number", 1, 100, 10)
 b = a * 2
 c = a + 10
@@ -15,7 +15,7 @@ person = st.text_input("Name")
 st.write(person)
 st.write(person, total)
 """
-MARKER = "# streamx: reactive\n"
+MARKER = "# viewbolt: reactive\n"
 
 
 class ReactiveEntryTests(unittest.TestCase):
@@ -48,7 +48,7 @@ class ReactiveEntryTests(unittest.TestCase):
         self.assertNotIn("sx_reactive_blocks", scope)
 
     def test_static_app_needs_no_scheduler(self):
-        code = reactive_exports(MARKER + 'import streamx as st\nst.write("Hello")')
+        code = reactive_exports(MARKER + 'import viewbolt as st\nst.write("Hello")')
         self.assertIn("No tracked widgets", code)
         self.assertNotIn("sx_reactive_graph", code)
 

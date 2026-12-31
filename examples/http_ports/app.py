@@ -1,9 +1,9 @@
-import streamx as st
+import viewbolt as st
 import requests
 import httpx2 as hx
 
 base = "http://localhost:8766"
-st.title("StreamX HTTP · Step 160")
+st.title("ViewBolt HTTP · Step 160")
 st.caption("Local example · Requests and HTTPX2")
 
 if st.button("Compare both clients"):
@@ -19,13 +19,13 @@ if st.button("Compare both clients"):
 if st.button("Session and HttpOnly cookie"):
     with requests.Session() as session:
         session.credentials = "include"
-        session.headers.update({"X-Example": "StreamX"})
+        session.headers.update({"X-Example": "ViewBolt"})
         start = session.get(base + "/start")
         start.raise_for_status()
     with hx.Client(base_url=base, credentials="include") as client:
         check = client.get("/check")
         st.write("HTTPX2 cookie check", check.status_code)
-        if check.status_code == 200 and start.json()["header"] == "StreamX":
+        if check.status_code == 200 and start.json()["header"] == "ViewBolt":
             st.success("Session header and cookie restored")
         else:
             st.error("Open the frontend at http://localhost:8765 and check the API terminal.")

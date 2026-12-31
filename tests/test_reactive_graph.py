@@ -2,11 +2,11 @@
 import json
 import unittest
 
-from streamx_ui.compiler.reactive_analysis import Analysis, Step
-from streamx_ui.compiler.reactive_graph import DependencyGraph, build_graph
+from viewbolt_ui.compiler.reactive_analysis import Analysis, Step
+from viewbolt_ui.compiler.reactive_graph import DependencyGraph, build_graph
 
 
-APP = """import streamx as st
+APP = """import viewbolt as st
 a = st.slider("Number", 1, 100)
 b = a * 2
 c = a + 10
@@ -38,7 +38,7 @@ class GraphTests(unittest.TestCase):
             self.assertEqual(steps, graph.analysis.affected(*inputs))
 
     def test_constants_and_unrelated_outputs_are_skipped(self):
-        graph = build_graph('import streamx as st\nx = st.checkbox("On")\nk = 2\nst.write(k)\nst.write(x, k)')
+        graph = build_graph('import viewbolt as st\nx = st.checkbox("On")\nk = 2\nst.write(k)\nst.write(x, k)')
         self.assertEqual(graph.affected_ids("x"), (3,))
 
     def test_unknown_input_rejected(self):
@@ -53,7 +53,7 @@ class GraphTests(unittest.TestCase):
             graph.affected_ids("name")
 
     def test_json_and_multiple_statements_per_line(self):
-        graph = build_graph('import streamx as st\nx = st.slider("Private label"); y = x + 1; st.write(y)')
+        graph = build_graph('import viewbolt as st\nx = st.slider("Private label"); y = x + 1; st.write(y)')
         encoded = json.dumps(graph.to_dict())
         self.assertNotIn("Private label", encoded)
         nodes = json.loads(encoded)["nodes"]

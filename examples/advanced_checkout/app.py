@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 
 qty = st.slider("Quantity", 1, 50, 5)
 delivery = st.slider("Delivery", 0, 50, 10)

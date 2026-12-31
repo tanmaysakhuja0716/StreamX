@@ -1,8 +1,8 @@
-# Live updates in StreamX
+# Live updates in ViewBolt
 
 Use SSE to receive server events and a WebSocket when both ends send data.
 The browser connects directly to your backend. Each tab owns its connections.
-The StreamX dev server is only used to serve the frontend during development.
+The ViewBolt dev server is only used to serve the frontend during development.
 
 ## Dashboard and chat on localhost
 
@@ -11,11 +11,11 @@ From the repository root, start the example backend.
     python -m pip install fastapi 'uvicorn[standard]'
     python examples/realtime/server.py
 
-In a second terminal at the repository root, run the local StreamX build.
+In a second terminal at the repository root, run the local ViewBolt build.
 
     export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
     cd examples/realtime
-    streamx run app.py
+    viewbolt run app.py
 
 Open http://localhost:8765/ in two tabs. The SSE clock should tick once per
 second. Both chat tabs should receive the same broadcast. Send /drop to
@@ -27,7 +27,7 @@ durable message history. Install the demo dependencies only on the backend.
 ## Python API
 
 ```python
-import streamx as st
+import viewbolt as st
 
 feed = st.sse("/api/events", events=["price"], key="prices")
 price = feed.json_value("price", 0)
@@ -86,6 +86,6 @@ Complex scopes, mixed HTTP workflows, dynamically computed endpoints and
 binary data processing can use full reruns. Avoid unconditional writes in
 rerunning code. The local demo deliberately keeps the server and app simple.
 
-Inspect `window.__streamx_realtime_stats()` in the console for per-channel
+Inspect `window.__viewbolt_realtime_stats()` in the console for per-channel
 origin, status, queue size, delivered events and retries. The reactive
 diagnostic uses planner `realtime` and phase `stream` for live updates.

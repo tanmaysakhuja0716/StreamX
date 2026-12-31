@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 
 st.set_page_config(page_title="Reactive controls", layout="wide")
 st.title("Reactive controls")

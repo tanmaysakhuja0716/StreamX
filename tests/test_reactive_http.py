@@ -6,11 +6,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "examples/reactive_http/app.py").read_text()
-BASE = "# streamx: reactive\nimport requests\nimport streamx as st\n"
+BASE = "# viewbolt: reactive\nimport requests\nimport viewbolt as st\n"
 
 
 def exported(source):
@@ -34,7 +34,7 @@ class HttpTests(unittest.TestCase):
         specs = [node["http"] for node in graph["nodes"] if "http" in node]
         self.assertEqual([item["method"] for item in specs], ["get", "post", "put", "delete"])
         self.assertTrue(all(item["button"] for item in specs[1:]))
-        self.assertNotIn("sx_reactive_graph", exported("# streamx: full\n" + body))
+        self.assertNotIn("sx_reactive_graph", exported("# viewbolt: full\n" + body))
 
     def test_unsupported_writes(self):
         for verb in ["post", "put", "patch", "delete"]:
@@ -49,7 +49,7 @@ class HttpTests(unittest.TestCase):
         self.assertIn("sx_reactive_reason", exported((ROOT / "examples/reactive_fallback/app.py").read_text()))
 
     def test_analysis_error(self):
-        with patch("streamx_ui.compiler.reactive_entry.build_blocks", side_effect=ValueError("test")):
+        with patch("viewbolt_ui.compiler.reactive_entry.build_blocks", side_effect=ValueError("test")):
             self.assertIn("Analyzer fallback", exported(APP)["sx_reactive_reason"])
 
     def test_invalid_syntax(self):
@@ -59,7 +59,7 @@ class HttpTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node required")
     def test_browser_slots_with_mock_transport(self):
         with tempfile.TemporaryDirectory() as tmp:
-            core = ROOT / "streamx_ui/renderer/core"
+            core = ROOT / "viewbolt_ui/renderer/core"
             for name in ("reactive_async.js", "reactive_http.js"):
                 shutil.copyfile(core / name, Path(tmp) / name)
             (Path(tmp) / "package.json").write_text('{"type":"module"}')

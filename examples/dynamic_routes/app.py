@@ -1,6 +1,6 @@
-import streamx as st
+import viewbolt as st
 
-st.set_page_config(page_title="StreamX · Routes", layout="wide")
+st.set_page_config(page_title="ViewBolt · Routes", layout="wide")
 
 
 def overview():

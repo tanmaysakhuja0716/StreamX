@@ -1,10 +1,10 @@
-"""Standalone tests. No browser, StreamX server or external packages required."""
+"""Standalone tests. No browser, ViewBolt server or external packages required."""
 import unittest
 
-from streamx_ui.compiler.reactive_analysis import analyze
+from viewbolt_ui.compiler.reactive_analysis import analyze
 
 
-APP = """import streamx as st
+APP = """import viewbolt as st
 a = st.slider("Number", 1, 100)
 b = a * 2
 c = b + 10
@@ -62,7 +62,7 @@ ui.write(f"{v:{width}}")
                     plan.affected("a")
 
     def test_input_key_is_not_variable_name(self):
-        plan = analyze('import streamx as sx\nn = sx.checkbox("Go", key="ok")')
+        plan = analyze('import viewbolt as sx\nn = sx.checkbox("Go", key="ok")')
         self.assertEqual(plan.inputs, ("n",))
         self.assertEqual(plan.affected("n"), ())
         with self.assertRaises(ValueError):

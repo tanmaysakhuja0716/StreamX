@@ -1,11 +1,11 @@
 import ast
 
-from streamx_ui.compiler.browser_transcrypt import (
+from viewbolt_ui.compiler.browser_transcrypt import (
     normalize_enumerate,
     NavigationTransformer
 )
 
-from streamx_ui.compiler.exception_transformer import (
+from viewbolt_ui.compiler.exception_transformer import (
     transform_exception_operations
 )
 
@@ -60,7 +60,7 @@ def test_dictionary_lookup():
 
 def test_direct_navigation():
     tree = ast.parse("""
-st = __streamx_adapter
+st = __viewbolt_adapter
 pg = st.navigation(pages)
 pg.run()
 """)
@@ -73,7 +73,7 @@ pg.run()
 
 def test_conditional_navigation():
     tree = ast.parse("""
-st = __streamx_adapter
+st = __viewbolt_adapter
 if logged_in:
     pg = st.navigation(private_pages)
 else:
@@ -89,7 +89,7 @@ pg.run()
 
 def test_unrelated_run():
     tree = ast.parse("""
-st = __streamx_adapter
+st = __viewbolt_adapter
 worker.run()
 """)
     transformer = NavigationTransformer(tree.body)

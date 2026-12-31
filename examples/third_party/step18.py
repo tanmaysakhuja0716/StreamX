@@ -1,8 +1,8 @@
-import streamx as st
+import viewbolt as st
 import humanize
 import roman
 import webcolors
-st.title("StreamX package test")
+st.title("ViewBolt package test")
 st.write(humanize.intcomma(1234567))
 st.write(roman.toRoman(2026))
 st.write(webcolors.name_to_hex("red"))

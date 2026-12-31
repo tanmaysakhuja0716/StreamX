@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 import textdistance
 
 st.title("Package resource")

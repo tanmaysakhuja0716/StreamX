@@ -1,11 +1,11 @@
 # Limitations and Compatibility
 
-StreamX is an early-stage independent Python frontend
+ViewBolt is an early-stage independent Python frontend
 framework with a browser-first execution architecture.
 
 ## Python Compatibility
 
-StreamX compiles supported Python code into JavaScript.
+ViewBolt compiles supported Python code into JavaScript.
 
 It does not provide a complete CPython interpreter
 inside the browser.
@@ -15,7 +15,7 @@ or third-party library is supported.
 
 ## Hybrid Runtime Compatibility
 
-StreamX uses Transcrypt and Brython to extend
+ViewBolt uses Transcrypt and Brython to extend
 browser-side Python compatibility.
 
 The hybrid runtime has several limitations.
@@ -40,7 +40,7 @@ See [Hybrid Runtime](HYBRID_RUNTIME.md).
 
 ## Streamlit Compatibility
 
-StreamX is inspired by Streamlit syntax.
+ViewBolt is inspired by Streamlit syntax.
 
 It is not a complete drop-in replacement for Streamlit.
 
@@ -48,7 +48,7 @@ Some APIs, parameters and execution behaviors differ.
 
 ## Browser Resources
 
-StreamX shifts supported frontend computation to
+ViewBolt shifts supported frontend computation to
 the user's device.
 
 This means application performance depends on:
@@ -64,7 +64,7 @@ Large computations may block the browser main thread.
 
 ## Server Resources
 
-StreamX does not eliminate backend infrastructure.
+ViewBolt does not eliminate backend infrastructure.
 
 Databases, authentication, protected business logic
 and shared resources require appropriate services.

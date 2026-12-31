@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an improvement for StreamX
+about: Suggest an improvement for ViewBolt
 title: "[FEATURE] "
 labels: enhancement
 ---

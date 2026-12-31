@@ -1,38 +1,38 @@
-# StreamX Hybrid Runtime
+# ViewBolt Hybrid Runtime
 
-The hybrid runtime extends StreamX's Python compatibility
+The hybrid runtime extends ViewBolt's Python compatibility
 through a combination of Transcrypt and Brython.
 
-StreamX 0.7.0 includes the hybrid Python runtime.
+ViewBolt 0.8.0 includes the hybrid Python runtime.
 
 ## Architecture
 
-StreamX uses two complementary execution mechanisms.
+ViewBolt uses two complementary execution mechanisms.
 
 | Runtime | Responsibility |
 |---|---|
 | Transcrypt | Application compilation and JavaScript execution |
 | Brython | Compatible Python modules and third-party packages |
-| StreamX Bridge | Communication between both runtimes |
-| StreamX Renderer | Browser UI and widget management |
+| ViewBolt Bridge | Communication between both runtimes |
+| ViewBolt Renderer | Browser UI and widget management |
 
 The application runs on the user's device using browser
 CPU and memory resources.
 
 ## Conditional Runtime Loading
 
-StreamX analyzes application imports during compilation.
+ViewBolt analyzes application imports during compilation.
 
 Applications that only require supported JavaScript
 implementations can execute without initializing Brython.
 
 When compatible hybrid dependencies are detected,
-StreamX prepares the additional Python runtime and
+ViewBolt prepares the additional Python runtime and
 required modules.
 
 ## Automatic Package Discovery
 
-StreamX can discover installed Python distributions,
+ViewBolt can discover installed Python distributions,
 resolve supported dependencies and bundle compatible
 Python sources for browser execution.
 
@@ -45,7 +45,7 @@ python -m pip install humanize roman webcolors
 Create an app.py file.
 
 ```python
-import streamx as st
+import viewbolt as st
 import humanize
 import roman
 import webcolors
@@ -60,7 +60,7 @@ st.write(webcolors.name_to_hex("red"))
 Run the application.
 
 ```bash
-streamx run app.py
+viewbolt run app.py
 ```
 
 Expected output
@@ -117,7 +117,7 @@ They do not establish complete package compatibility.
 ## Production Deployment
 
 ```bash
-streamx build app.py --output dist
+viewbolt build app.py --output dist
 ```
 
 The generated static application can be served through

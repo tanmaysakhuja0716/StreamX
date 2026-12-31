@@ -1,6 +1,6 @@
 from playwright.sync_api import expect
 
-STREAMX_FIXTURE = "navigation"
+VIEWBOLT_FIXTURE = "navigation"
 
 
 def login(page):

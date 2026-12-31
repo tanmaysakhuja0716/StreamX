@@ -1,5 +1,5 @@
-# streamx: reactive
-import streamx as st
+# viewbolt: reactive
+import viewbolt as st
 
 st.session_state.setdefault("count", 0)
 

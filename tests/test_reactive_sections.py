@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 
 APP = (Path(__file__).resolve().parents[1] / "examples/reactive_catalog/app.py").read_text()

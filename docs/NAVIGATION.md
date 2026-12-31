@@ -1,16 +1,16 @@
 # Multipage Applications
 
-StreamX supports multipage applications using
-Streamlit-inspired navigation APIs.
+ViewBolt supports multipage applications using
+ViewBolt navigation APIs.
 
 ## Function-Based Pages
 
 ```python
-import streamlit as st
+import viewbolt as st
 
 def home():
     st.title("Home")
-    st.write("Welcome to StreamX")
+    st.write("Welcome to ViewBolt")
 
 def dashboard():
     st.title("Dashboard")
@@ -39,7 +39,7 @@ pg.run()
 
 ## File-Based Pages
 
-StreamX also supports discovering and compiling
+ViewBolt also supports discovering and compiling
 supported Python page files.
 
 Organize larger applications into separate modules

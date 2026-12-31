@@ -12,8 +12,8 @@ release_candidate/
 production_dist/
 transcrypt_builds/
 transcrypt_output/
-streamx_ui/renderer/python_app.js
-streamx_ui/renderer/ui.json
+viewbolt_ui/renderer/python_app.js
+viewbolt_ui/renderer/ui.json
 .env
 .env.*
 !.env.example

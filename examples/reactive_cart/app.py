@@ -1,5 +1,5 @@
-# streamx: reactive
-import streamx as st
+# viewbolt: reactive
+import viewbolt as st
 
 qty = st.slider("Quantity", 1, 10, 2)
 price = st.slider("Unit price", 10, 100, 50)

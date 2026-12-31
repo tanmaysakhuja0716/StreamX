@@ -5,12 +5,12 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "examples/beniget_bindings/app.py").read_text(encoding="utf-8")
-BASE = '''import streamx as st
+BASE = '''import viewbolt as st
 qty = st.slider("Qty", 1, 10, 3)
 rate = st.slider("Rate", 1, 100, 10)
 '''
@@ -18,7 +18,7 @@ rate = st.slider("Rate", 1, 100, 10)
 
 def export(source):
     scope = {}
-    with patch.dict(os.environ, STREAMX_ADVANCED="1"):
+    with patch.dict(os.environ, VIEWBOLT_ADVANCED="1"):
         exec(reactive_exports(source), scope)
     return scope
 
@@ -77,7 +77,7 @@ st.write(peak)
         self.assertEqual(nodes[2]["parents"], [0])
 
     def test_full(self):
-        for source in ("# streamx: full\n" + APP, BASE + "st.write(missing)",
+        for source in ("# viewbolt: full\n" + APP, BASE + "st.write(missing)",
                        BASE + "st.write(fetch(qty))", BASE + "qty = rate\nst.write(qty)",
                        BASE + "xs = []\nother = xs\nother.append(qty)\nst.write(xs)",
                        BASE + "max = qty\nst.write(max(qty, rate))"):

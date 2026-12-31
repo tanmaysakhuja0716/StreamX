@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 
 class LocalPlannerTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class LocalPlannerTests(unittest.TestCase):
         entry = self.root / 'app.py'
         context = (self.root, entry, list(self.root.glob('*.py')))
         scope = {}
-        with patch.dict('os.environ', STREAMX_ADVANCED='1'):
+        with patch.dict('os.environ', VIEWBOLT_ADVANCED='1'):
             exec(reactive_exports(prefix + entry.read_text(), local_files=context), scope)
         return scope
 
@@ -36,7 +36,7 @@ class LocalPlannerTests(unittest.TestCase):
     def test_direct(self):
         (self.root / 'sx_pricing.py').write_text('def quote(n, r): return n * r')
         self.assertEqual(self.export()['sx_reactive_blocks'][4](5, 3), 15)
-        self.assertIn('sx_reactive_reason', self.export('# streamx: full\\n'))
+        self.assertIn('sx_reactive_reason', self.export('# viewbolt: full\\n'))
 
     def test_decline(self):
         for src in ('print(1)\\ndef batch_cost(n): return n',

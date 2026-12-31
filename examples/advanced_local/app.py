@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 from sx_pricing import quote
 
 qty = st.slider("Quantity", 1, 20, 5)

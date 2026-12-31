@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 
-STREAMX_FIXTURE = "http"
+VIEWBOLT_FIXTURE = "http"
 
 
 @pytest.fixture(scope="module", autouse=True)

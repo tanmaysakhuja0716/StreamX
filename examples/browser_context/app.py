@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 
 st.title("Browser context")
 st.write("Locale", st.context.locale)

@@ -1,6 +1,6 @@
 import streamlit as st
 
-st.title("StreamX Browser Test")
+st.title("ViewBolt Browser Test")
 
 if "count" not in st.session_state:
     st.session_state.count = 0

@@ -1,0 +1,769 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #f5f7fb;
+    color: #202938;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+#app {
+    max-width: 850px;
+    margin: 50px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 5px 25px #0000000d;
+}
+
+.viewbolt-element {
+    margin-bottom: 22px;
+}
+
+input[type="text"] {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 9px;
+    border: 1px solid #ccd2dc;
+    border-radius: 7px;
+}
+
+button {
+    padding: 11px 22px;
+    border: none;
+    border-radius: 7px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+.viewbolt-warning {
+    background: #fff3cd;
+    color: #664d03;
+    border: 1px solid #ffecb5;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+}
+.viewbolt-success,
+.viewbolt-info,
+.viewbolt-error {
+    padding: 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+}
+
+.viewbolt-success {
+    background: #d1e7dd;
+    color: #0f5132;
+}
+
+.viewbolt-info {
+    background: #cff4fc;
+    color: #055160;
+}
+
+.viewbolt-error {
+    background: #f8d7da;
+    color: #842029;
+}
+
+.viewbolt-markdown p {
+    margin: 6px 0;
+}
+
+pre {
+    background: #202124;
+    color: white;
+    padding: 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+#app {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.viewbolt-wide #app {
+    max-width: 100%;
+    margin: 0;
+}
+.viewbolt-link-button {
+    display: inline-block;
+    padding: 10px 16px;
+    background: #2563eb;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+}
+
+.viewbolt-tab-buttons {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.viewbolt-expander-content {
+    padding: 12px;
+}
+.viewbolt-expander {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 12px 0;
+}
+
+.viewbolt-expander summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.viewbolt-expander-content {
+    padding: 12px 4px 4px;
+}
+
+.viewbolt-tab-buttons {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #ddd;
+}
+
+.viewbolt-tab-button {
+    padding: 10px 16px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.viewbolt-tab-button.active {
+    border-bottom: 3px solid #2563eb;
+    font-weight: bold;
+}
+
+.viewbolt-tab-panel {
+    padding: 8px 0;
+}
+/* Columns */
+
+.viewbolt-columns {
+    display: grid;
+    gap: 20px;
+    width: 100%;
+    margin: 12px 0;
+}
+
+.viewbolt-column {
+    min-width: 0;
+}
+
+/* Container */
+
+.viewbolt-container {
+    width: 100%;
+    margin: 10px 0;
+}
+
+/* Sidebar */
+
+.viewbolt-sidebar {
+    width: 100%;
+    max-width: 250px;
+    padding: 18px;
+    background: #f3f4f6;
+    border-radius: 10px;
+    margin: 12px 0;
+}
+
+/* Empty */
+
+.viewbolt-empty {
+    min-height: 4px;
+}
+
+/* Spinner */
+
+.viewbolt-spinner {
+    padding: 14px;
+    border-radius: 8px;
+    background: #f8fafc;
+    margin: 12px 0;
+}
+
+.viewbolt-spinner-label {
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.viewbolt-spinner-content {
+    padding-left: 8px;
+}/* Forms */
+
+.viewbolt-form {
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 18px;
+    margin: 14px 0;
+}
+
+/* Form Submit */
+
+.viewbolt-form-submit {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+/* Write */
+
+.viewbolt-write {
+    margin: 10px 0;
+}
+
+/* JSON */
+
+.viewbolt-json {
+    background: #f3f4f6;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 13px;
+}
+
+/* Dataframe */
+
+.viewbolt-dataframe {
+    width: 100%;
+    overflow-x: auto;
+    margin: 14px 0;
+}
+
+.viewbolt-dataframe-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.viewbolt-dataframe-table th,
+.viewbolt-dataframe-table td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: left;
+}
+
+.viewbolt-dataframe-table th {
+    background: #f3f4f6;
+    font-weight: 600;
+}/* Table */
+
+.viewbolt-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin: 14px 0;
+}
+
+.viewbolt-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.viewbolt-table th,
+.viewbolt-table td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: left;
+}
+
+/* Multiselect */
+
+.viewbolt-multiselect {
+    width: 100%;
+    min-height: 100px;
+    padding: 8px;
+    margin-top: 8px;
+    border: 1px solid #ccc;
+    border-radius: 7px;
+}
+
+/* Pills */
+
+.viewbolt-pills,
+.viewbolt-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.viewbolt-pill,
+.viewbolt-segmented button {
+    padding: 9px 15px;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    background: white;
+    cursor: pointer;
+}
+
+.viewbolt-pill.active,
+.viewbolt-segmented button.active {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+/* Toast */
+
+/* Toast */
+
+.viewbolt-toast {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 99999;
+
+    min-width: 220px;
+    max-width: 360px;
+    box-sizing: border-box;
+
+    padding: 14px 18px;
+    border-radius: 10px;
+
+    background: #1f2937;
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: left;
+    overflow-wrap: anywhere;
+
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+
+    transition:
+        opacity 0.25s ease,
+        transform 0.25s ease,
+        visibility 0.25s ease;
+
+    pointer-events: none;
+}
+
+.viewbolt-toast.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}/* Badge */
+
+.viewbolt-badge {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Help */
+
+.viewbolt-help {
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin: 10px 0;
+}
+
+.viewbolt-help summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+/* Exception */
+
+.viewbolt-exception {
+    background: #fef2f2;
+    color: #b91c1c;
+    padding: 14px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+}
+
+/* LaTeX */
+
+.viewbolt-latex {
+    padding: 12px;
+    font-family: monospace;
+    font-size: 17px;
+    overflow-x: auto;
+}
+
+/* Logo */
+
+.viewbolt-logo {
+    max-width: 180px;
+    max-height: 100px;
+    object-fit: contain;
+}
+/* Charts */
+
+.viewbolt-chart {
+    width: 100%;
+    margin: 18px 0;
+    padding: 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.viewbolt-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.viewbolt-chart-grid {
+    stroke: #e5e7eb;
+    stroke-width: 1;
+}
+
+.viewbolt-chart-line {
+    fill: none;
+    stroke: #2563eb;
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.viewbolt-chart-area {
+    fill: #93c5fd;
+    opacity: 0.4;
+}
+
+.viewbolt-chart-point {
+    fill: #2563eb;
+}
+
+.viewbolt-chart-bar {
+    fill: #3b82f6;
+    rx: 4;
+}/* Chat Message */
+
+.viewbolt-chat-message {
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    margin: 12px 0;
+    background: #f9fafb;
+}
+
+.viewbolt-chat-role {
+    font-weight: 700;
+    margin-bottom: 8px;
+    text-transform: capitalize;
+}
+
+/* Chat Input */
+
+.viewbolt-chat-input {
+    display: flex;
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.viewbolt-chat-input input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+.viewbolt-chat-input button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+/* Status */
+
+.viewbolt-status {
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    padding: 12px;
+    margin: 12px 0;
+}
+
+.viewbolt-status summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.viewbolt-status-content {
+    padding: 12px 4px;
+}
+
+/* Popover */
+
+.viewbolt-popover {
+    position: relative;
+    display: inline-block;
+    margin: 12px 0;
+}
+
+.viewbolt-popover > button {
+    padding: 9px 16px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+}
+
+.viewbolt-popover-content {
+    padding: 14px;
+    margin-top: 8px;
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    background: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+/* Page Link */
+
+.viewbolt-page-link {
+    display: inline-block;
+    color: #2563eb;
+    text-decoration: none;
+    margin: 8px 0;
+}
+
+.viewbolt-page-link:hover {
+    text-decoration: underline;
+}/* Feedback */
+
+.viewbolt-feedback {
+    margin: 15px 0;
+}
+
+.viewbolt-feedback-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.viewbolt-feedback-buttons button {
+    padding: 10px 16px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+}
+
+.viewbolt-feedback-buttons button.active {
+    background: #dbeafe;
+    border-color: #2563eb;
+}
+
+/* Dialog */
+
+.viewbolt-dialog {
+    width: min(500px, 85vw);
+    border: none;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 10px 40px #0003;
+}
+
+.viewbolt-dialog::backdrop {
+    background: #0007;
+}
+
+.viewbolt-dialog-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    border: none;
+    background: transparent;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.viewbolt-dialog-content {
+    margin-top: 18px;
+}
+
+/* Container border */
+
+.viewbolt-container-bordered {
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+/* Celebration effects */
+
+.viewbolt-effect {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 10000;
+}
+
+.viewbolt-effect span {
+    position: absolute;
+    top: -40px;
+    font-size: 24px;
+    animation: viewbolt-fall 4s linear forwards;
+}
+
+@keyframes viewbolt-fall {
+    to {
+        transform: translateY(110vh) rotate(360deg);
+    }
+}
+.viewbolt-data-editor {
+    width: 100%;
+    overflow-x: auto;
+    margin: 12px 0;
+}
+
+.viewbolt-data-editor-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.viewbolt-data-editor-table th,
+.viewbolt-data-editor-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+.viewbolt-data-editor-table th {
+    background: #f2f2f2;
+}
+
+.viewbolt-data-editor-table input {
+    width: 100%;
+    min-width: 70px;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    padding: 6px;
+    background: transparent;
+}
+
+.viewbolt-data-editor-table input:focus {
+    border-color: #4b8bf4;
+    outline: none;
+}
+
+.viewbolt-data-editor button {
+    margin-top: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+}
+
+.viewbolt-data-editor {
+    width: 100%;
+    overflow-x: auto;
+    margin: 12px 0;
+}
+
+.viewbolt-data-editor-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.viewbolt-data-editor-table th,
+.viewbolt-data-editor-table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+.viewbolt-data-editor-table th {
+    background: #f2f2f2;
+}
+
+.viewbolt-data-editor-table input {
+    width: 100%;
+    min-width: 80px;
+    box-sizing: border-box;
+    padding: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: inherit;
+}
+
+.viewbolt-data-editor-table input:focus {
+    border-color: #4b8bf4;
+    outline: none;
+}
+
+.viewbolt-data-editor-add {
+    margin-top: 10px;
+    padding: 7px 14px;
+    cursor: pointer;
+}
+
+/* Adapter compatibility overrides */
+.viewbolt-pills button,.viewbolt-segmented button,.viewbolt-tab-buttons button {color:#202938;background:#fff;border:1px solid #ccd2dc;}
+.viewbolt-pills button.active,.viewbolt-segmented button.active,.viewbolt-tab-buttons button.active {color:white;background:#2563eb;}
+.viewbolt-multiselect,.viewbolt-rendered select,.viewbolt-rendered textarea {color:#202938;background:white;}
+.viewbolt-rendered pre,pre.viewbolt-rendered {color:#202938;background:#f1f3f5;}
+.viewbolt-rendered pre:has(code),pre.viewbolt-rendered:has(code) {color:white;background:#202124;}
+.viewbolt-rendered > label {display:block;margin-bottom:6px;}
+.viewbolt-rendered > label:has(input[type=checkbox]),.viewbolt-rendered > label:has(input[type=radio]) {display:inline-flex;align-items:center;}
+.viewbolt-rendered {margin-bottom:12px;}
+.viewbolt-column {min-width:0;}
+.viewbolt-rendered textarea {width:100%;min-height:80px;}
+.viewbolt-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #d5d5d5;
+}
+
+.viewbolt-navigation button {
+    padding: 9px 16px;
+    border: 1px solid #d5d5d5;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.viewbolt-navigation button:hover {
+    border-color: #ff4b4b;
+    color: #ff4b4b;
+}
+
+.viewbolt-navigation button.active {
+    background: #ff4b4b;
+    border-color: #ff4b4b;
+    color: white;
+}
+
+.viewbolt-navigation h4 {
+    width: 100%;
+    margin: 8px 0;
+}

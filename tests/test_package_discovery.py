@@ -1,8 +1,8 @@
 def test_installed_package_discovery(tmp_path):
     import json
     import sys
-    from streamx_ui.builder import build_app
-    from streamx_ui.compiler.library_registry import LIBRARY_REGISTRY
+    from viewbolt_ui.builder import build_app
+    from viewbolt_ui.compiler.library_registry import LIBRARY_REGISTRY
 
     site = tmp_path / "installed"
     meta = site / "sx_demo-1.0.dist-info"
@@ -13,7 +13,7 @@ def test_installed_package_discovery(tmp_path):
     src = tmp_path / "src"
     src.mkdir()
     app = src / "app.py"
-    app.write_text("import streamx as st\nimport demo_module\nst.write(demo_module.answer())\n")
+    app.write_text("import viewbolt as st\nimport demo_module\nst.write(demo_module.answer())\n")
     sys.path.insert(0, str(site))
     try:
         build = build_app(app, tmp_path / "dist")

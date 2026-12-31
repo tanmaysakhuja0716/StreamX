@@ -7,7 +7,7 @@ import unittest
 @unittest.skipUnless(shutil.which("node"), "Node.js required")
 class AsyncTests(unittest.TestCase):
     def js(self, body):
-        module = Path(__file__).resolve().parents[1] / "streamx_ui/renderer/core/reactive_async.js"
+        module = Path(__file__).resolve().parents[1] / "viewbolt_ui/renderer/core/reactive_async.js"
         source = module.read_text() + """
 import assert from 'node:assert/strict';
 const s = createAsyncScheduler();

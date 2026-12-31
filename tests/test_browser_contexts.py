@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from streamx_ui.compiler.browser_transcrypt import compile_browser_app, prepare_source
+from viewbolt_ui.compiler.browser_transcrypt import compile_browser_app, prepare_source
 
 
 class BrowserContextTests(unittest.TestCase):
@@ -24,9 +24,9 @@ class BrowserContextTests(unittest.TestCase):
             "def wrap(st): return st.files.read_json(f)",
             "def open(x): return x\ny = open(42)",
         ]:
-            code = prepare_source("import streamx as st\n" + source)
+            code = prepare_source("import viewbolt as st\n" + source)
             self.assertNotIn("await ", code)
-            self.assertNotIn("globalThis.__streamx_adapter.files", code)
+            self.assertNotIn("globalThis.__viewbolt_adapter.files", code)
 
     @unittest.skipUnless(shutil.which("node"), "requires Node")
     def check_js(self, source, checks, helper=None):
@@ -38,7 +38,7 @@ class BrowserContextTests(unittest.TestCase):
                 (root / "helper.py").write_text(helper, encoding="utf8")
             renderer = root / "renderer"
             renderer.mkdir()
-            core = Path(__file__).resolve().parents[1] / "streamx_ui/renderer/core"
+            core = Path(__file__).resolve().parents[1] / "viewbolt_ui/renderer/core"
             for name in ("files.js", "json.js", "python_errors.js"):
                 shutil.copyfile(core / name, renderer / name)
             (renderer / "package.json").write_text('{"type":"module"}')
@@ -48,12 +48,12 @@ import assert from 'node:assert/strict';
 import {fileBridge} from './files.js';
 import {jsonBridge} from './json.js';
 for (const key of ['requests','random','math']) {
-    globalThis['__streamx_'+key]={configureExceptions(){},configurePythonTypes(){}};
+    globalThis['__viewbolt_'+key]={configureExceptions(){},configurePythonTypes(){}};
 }
-globalThis.__streamx_json=jsonBridge;
+globalThis.__viewbolt_json=jsonBridge;
 const out=[];
 const uploaded=new Blob(['A🙂\\r\\nB\\nC']);
-globalThis.__streamx_adapter={files:fileBridge, write:(...x)=>out.push(x),
+globalThis.__viewbolt_adapter={files:fileBridge, write:(...x)=>out.push(x),
                               file_uploader:()=>uploaded};
 const app=await import(process.argv[2]);
 await app.runApp();
@@ -64,7 +64,7 @@ await app.runApp();
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_uploaded_file_and_cursor(self):
-        self.check_js('''import streamx as st
+        self.check_js('''import viewbolt as st
 from helper import load
 f = st.file_uploader("File")
 st.write(load(f))
@@ -94,7 +94,7 @@ assert.equal((await fileBridge.read_json(new Blob(['{"count":42}']))).count,42);
 """, "import streamlit as ui\ndef load(file): return ui.files.read_text(file)")
 
     def test_context_lifetime(self):
-        self.check_js('''import streamx as st
+        self.check_js('''import viewbolt as st
 class Guard:
     def __init__(self, label):
         self.label = label

@@ -1,12 +1,12 @@
 # UI Component Reference
 
-StreamX provides a collection of Streamlit-inspired
+ViewBolt provides a collection of Streamlit-inspired
 UI components rendered directly in the browser.
 
 All examples use:
 
 ```python
-import streamlit as st
+import viewbolt as st
 ```
 
 ## Text and Content
@@ -32,7 +32,7 @@ Example:
 ```python
 st.title("My Dashboard")
 st.header("Overview")
-st.markdown("**Welcome to StreamX**")
+st.markdown("**Welcome to ViewBolt**")
 st.caption("Browser-side Python frontend")
 st.divider()
 ```
@@ -111,7 +111,7 @@ if st.button("Continue"):
 
 st.download_button(
     "Download",
-    data="Hello StreamX",
+    data="Hello ViewBolt",
     file_name="hello.txt"
 )
 

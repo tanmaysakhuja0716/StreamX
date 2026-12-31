@@ -1,14 +1,14 @@
 import json
-from streamx_ui.builder import build_app
+from viewbolt_ui.builder import build_app
 
 
 def test_hybrid_selection(tmp_path):
     root = tmp_path / "src"
     root.mkdir()
     normal = root / "normal.py"
-    normal.write_text("import streamx as st\nimport math, random\nst.write(math.sqrt(25))\n")
+    normal.write_text("import viewbolt as st\nimport math, random\nst.write(math.sqrt(25))\n")
     app = root / "app.py"
-    app.write_text("import streamx as st\nimport decimal\nst.write(str(decimal.Decimal('2.5')))\n")
+    app.write_text("import viewbolt as st\nimport decimal\nst.write(str(decimal.Decimal('2.5')))\n")
 
     def check(entry, label, modules):
         site = build_app(entry, tmp_path / label)
@@ -21,15 +21,15 @@ def test_hybrid_selection(tmp_path):
     check(app, "hybrid", ["decimal"])
     (root / "unused.py").write_text("invalid syntax!")
     (root / "helper.py").write_text("import heapq\ndef value():\n    return heapq.nsmallest(1, [3, 1])\n")
-    app.write_text("import streamx as st\nfrom helper import value\nst.write(value())\n")
+    app.write_text("import viewbolt as st\nfrom helper import value\nst.write(value())\n")
     check(app, "indirect", ["heapq"])
     check(normal, "again", [])
 
 
 def test_page_and_package(tmp_path):
-    from streamx_ui.compiler.library_validation import validate_application_libraries
+    from viewbolt_ui.compiler.library_validation import validate_application_libraries
     files = {
-        "app.py": 'import streamx as st\np = st.Page("page.py")',
+        "app.py": 'import viewbolt as st\np = st.Page("page.py")',
         "page.py": "from pkg.helper import value",
         "pkg/__init__.py": "import decimal",
         "pkg/helper.py": "from .inner import value",

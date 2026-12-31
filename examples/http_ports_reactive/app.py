@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 import httpx2 as hx
 
 qty = st.slider("Quantity", 1, 10, 3)

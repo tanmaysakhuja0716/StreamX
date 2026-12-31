@@ -6,13 +6,13 @@ import sys
 import tempfile
 import unittest
 
-from streamx_ui.compiler.reactive_blocks import build_blocks
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_blocks import build_blocks
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "examples/reactive_checkout/app.py").read_text(encoding="utf-8")
-INPUT = 'import streamx as st\nx = st.slider("Count", 1, 10)\n'
+INPUT = 'import viewbolt as st\nx = st.slider("Count", 1, 10)\n'
 
 
 def functions(program):
@@ -114,7 +114,7 @@ v = classify(x)
             self.assertTrue(build_blocks(INPUT + code).fallback_reason)
 
     def test_names_and_positions_are_not_fixed(self):
-        p = build_blocks('''import streamx as ui
+        p = build_blocks('''import viewbolt as ui
 ui.title("New layout")
 tag = ui.text_input("Tag")
 size = ui.slider("Size", 1, 9)
@@ -131,7 +131,7 @@ ui.write(adjusted)
             work = Path(tmp).resolve()
             (work / "package.json").write_text('{"type":"module"}', encoding="utf-8")
             (work / "checkout.py").write_text(reactive_exports(APP), encoding="utf-8")
-            shutil.copyfile(ROOT / "streamx_ui/renderer/core/reactive_runtime.js", work / "runtime.mjs")
+            shutil.copyfile(ROOT / "viewbolt_ui/renderer/core/reactive_runtime.js", work / "runtime.mjs")
             result = subprocess.run(
                 [sys.executable, "-m", "transcrypt", "-b", "-n", "-k", "-t", "-o",
                  "-od", str(work / "compiled"), str(work / "checkout.py")],

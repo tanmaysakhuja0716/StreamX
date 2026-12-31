@@ -2,10 +2,10 @@ import json
 import unittest
 from unittest.mock import patch
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
-from streamx_ui.compiler.reactive_advanced import Decline, plan
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_advanced import Decline, plan
 
-BASE = """import streamx as st
+BASE = """import viewbolt as st
 qty = st.slider("Quantity", 1, 100, 5)
 age = st.slider("Age", 1, 100, 4)
 discount = st.slider("Discount", 0, 50, 2)
@@ -17,7 +17,7 @@ SCORE = "score = sum(i*2 for i in range(age))\n"
 class RegionTests(unittest.TestCase):
     def blocks(self, body):
         scope = {}
-        with patch.dict('os.environ', STREAMX_ADVANCED='1'):
+        with patch.dict('os.environ', VIEWBOLT_ADVANCED='1'):
             exec(reactive_exports(BASE + body), scope)
         graph = json.loads(scope['sx_reactive_graph'])
         self.assertEqual(graph['planner'], 'advanced')

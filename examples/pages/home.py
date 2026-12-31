@@ -1,6 +1,6 @@
-import streamx as st
+import viewbolt as st
 
-st.title("StreamX Multipage HTTP")
+st.title("ViewBolt Multipage HTTP")
 
 if "username" not in st.session_state:
     st.session_state.username = "Tanmay"

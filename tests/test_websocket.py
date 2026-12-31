@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-STREAMX_FIXTURE = "basic"
+VIEWBOLT_FIXTURE = "basic"
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -86,7 +86,7 @@ def test_connection(ws):
 
 
 def test_text_message(ws):
-    ws.evaluate("window.testSocket.send('Hello StreamX')")
+    ws.evaluate("window.testSocket.send('Hello ViewBolt')")
 
     ws.wait_for_function(
         "window.testSocket.get_messages().length === 1"
@@ -94,7 +94,7 @@ def test_text_message(ws):
 
     assert ws.evaluate(
         "window.testSocket.receive()"
-    ) == "Hello StreamX"
+    ) == "Hello ViewBolt"
 
 
 def test_json_message(ws):

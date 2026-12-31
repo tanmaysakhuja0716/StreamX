@@ -11,18 +11,18 @@ URL = "http://127.0.0.1:8765"
 
 
 @pytest.fixture(scope="module")
-def streamx_server(request):
+def viewbolt_server(request):
 
     fixture_name = getattr(
         request.module,
-        "STREAMX_FIXTURE",
+        "VIEWBOLT_FIXTURE",
         "basic"
     )
 
     app = ROOT / "tests/fixtures" / fixture_name / "app.py"
 
     process = subprocess.Popen(
-        ["streamx", "run", str(app), "--port", "8765", "--no-browser"],
+        ["viewbolt", "run", str(app), "--port", "8765", "--no-browser"],
         cwd=str(app.parent),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL
@@ -31,7 +31,7 @@ def streamx_server(request):
     try:
         for _ in range(120):
             if process.poll() is not None:
-                pytest.fail("StreamX server exited")
+                pytest.fail("ViewBolt server exited")
 
             try:
                 with urllib.request.urlopen(URL, timeout=1):
@@ -39,7 +39,7 @@ def streamx_server(request):
             except OSError:
                 time.sleep(0.5)
         else:
-            pytest.fail("StreamX server startup timeout")
+            pytest.fail("ViewBolt server startup timeout")
 
         yield URL
 
@@ -54,14 +54,14 @@ def streamx_server(request):
 
 
 @pytest.fixture
-def page(streamx_server):
+def page(viewbolt_server):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
         context = browser.new_context()
         page = context.new_page()
 
         try:
-            page.goto(streamx_server)
+            page.goto(viewbolt_server)
             yield page
         finally:
             browser.close()

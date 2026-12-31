@@ -2,6 +2,19 @@
 
 All notable changes to StreamX are documented here.
 
+## 0.8.0
+
+### StreamX is now ViewBolt
+
+- Install `viewbolt-ui` and use `import viewbolt as ui` in a new app.
+- For an existing app, change `import streamx as st` to `import viewbolt as st` to keep all your widget calls.
+- Run `viewbolt run app.py` for development or `viewbolt build app.py` for a static build.
+- The CLI, compiler, browser runtime, examples and documentation now use ViewBolt.
+- Update `STREAMX_` environment variables to `VIEWBOLT_` and `# streamx: full` to `# viewbolt: full`.
+- Existing releases remain under their original package name. Rebuild older apps before deploying.
+
+See the [migration guide](docs/MIGRATION.md) for storage and integration details.
+
 ## 0.7.0
 
 StreamX adds HTTPX2 alongside Requests. A single Python app can use either client or both. Static builds include the HTTP clients detected in the application and its local modules.

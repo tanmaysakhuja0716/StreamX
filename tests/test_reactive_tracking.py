@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = (ROOT / "examples/reactive_switch/app.py").read_text(encoding="utf-8")
@@ -38,7 +38,7 @@ class TrackingTests(unittest.TestCase):
             work = Path(tmp).resolve()
             (work / "package.json").write_text('{"type":"module"}')
             (work / "demo.py").write_text(reactive_exports(APP))
-            shutil.copyfile(ROOT / "streamx_ui/renderer/core/reactive_runtime.js", work / "runtime.mjs")
+            shutil.copyfile(ROOT / "viewbolt_ui/renderer/core/reactive_runtime.js", work / "runtime.mjs")
             proc = subprocess.run([sys.executable, "-m", "transcrypt", "-b", "-n", "-k", "-t", "-o",
                                    "-od", str(work / "compiled"), str(work / "demo.py")],
                                   cwd=work, capture_output=True, text=True, timeout=60)

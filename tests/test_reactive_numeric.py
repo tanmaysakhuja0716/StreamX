@@ -3,11 +3,11 @@ from pathlib import Path
 import subprocess
 import unittest
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
-from streamx_ui.compiler.reactive_numeric import numeric_export
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_numeric import numeric_export
 
-APP = """# streamx: reactive
-import streamx as st
+APP = """# viewbolt: reactive
+import viewbolt as st
 def score(n):
     best = 0
     for i in range(57):
@@ -26,7 +26,7 @@ class NumericTests(unittest.TestCase):
     def test_auto_and_explicit_full(self):
         body = APP.split('\n', 1)[1]
         self.assertIn('sx_numeric_v1', numeric_export(reactive_exports(body)))
-        self.assertEqual(numeric_export(reactive_exports('# streamx: full\n' + body)), '')
+        self.assertEqual(numeric_export(reactive_exports('# viewbolt: full\n' + body)), '')
 
     def test_unsupported_expressions(self):
         for expr in ['n / 3', 'n // 0', 'n % 0', 'n - 1', 'n ** 2', 'n // (i + 1)']:
@@ -42,7 +42,7 @@ class NumericTests(unittest.TestCase):
         code = numeric_export(reactive_exports(APP))
         self.assertIn('sx_numeric_v1', code)
         root = Path(__file__).resolve().parents[1]
-        js = (root / 'streamx_ui/renderer/core/reactive_browser.js').read_text()
+        js = (root / 'viewbolt_ui/renderer/core/reactive_browser.js').read_text()
         guard = js[js.index('const numericMiss'):js.index('// Experimental single-page')]
         cases = [[n, max((n * (i % 13) + 4) // 3 for i in range(57))]
                  for n in range(0, 500, 3)]

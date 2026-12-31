@@ -1,7 +1,7 @@
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-STREAMX_FIXTURE = "python_logic"
+VIEWBOLT_FIXTURE = "python_logic"
 
 CASES = [
     "Length",
@@ -40,13 +40,13 @@ CASES = [
 
 
 @pytest.fixture(scope="module")
-def logic_page(streamx_server):
+def logic_page(viewbolt_server):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
 
         try:
             page = browser.new_page()
-            page.goto(streamx_server)
+            page.goto(viewbolt_server)
 
             expect(
                 page.get_by_text(

@@ -1,5 +1,5 @@
-# streamx: reactive
-import streamx as st
+# viewbolt: reactive
+import viewbolt as st
 import requests
 
 url = "http://127.0.0.1:8877/items"

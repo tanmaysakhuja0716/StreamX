@@ -1,8 +1,8 @@
-import streamx as st
+import viewbolt as st
 import requests
 
 base = "http://127.0.0.1:8766"
-st.title("StreamX transport")
+st.title("ViewBolt transport")
 
 if st.button("118 Multipart"):
     files = [

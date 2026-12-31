@@ -1,6 +1,6 @@
-import streamx as st
+import viewbolt as st
 
-st.set_page_config(page_title="StreamX Live Desk", layout="wide")
+st.set_page_config(page_title="ViewBolt Live Desk", layout="wide")
 st.title("Live desk")
 st.caption("Open a second tab to chat. Each tab gets its own guest number.")
 

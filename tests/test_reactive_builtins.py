@@ -1,13 +1,13 @@
-"""Small compiler regressions for StreamX built-in controls and state."""
+"""Small compiler regressions for ViewBolt built-in controls and state."""
 import ast
 import json
 from pathlib import Path
 import unittest
 
-from streamx_ui.compiler.reactive_entry import reactive_exports
+from viewbolt_ui.compiler.reactive_entry import reactive_exports
 
 
-COUNTER = '''import streamx as st
+COUNTER = '''import viewbolt as st
 if "count" not in st.session_state:
     st.session_state.count=0
 if st.button("increase"):
@@ -57,7 +57,7 @@ ui.write(ui.session_state.score)
         self.assertEqual(nodes[-1]["parents"], [nodes[-2]["id"]])
 
     def test_keyword_dependency(self):
-        nodes = self.nodes("""import streamx as st
+        nodes = self.nodes("""import viewbolt as st
 name = st.text_input("Name")
 st.progress(0.5, text=name)
 """)
@@ -70,7 +70,7 @@ st.progress(0.5, text=name)
             COUNTER.replace("count+=1", "count+=1\n    print('effect')"),
             COUNTER.replace('"increase"', '"increase", key="count"'),
             COUNTER.replace("count+=1", "count+=get_value()"),
-            "# streamx: full\n" + COUNTER,
+            "# viewbolt: full\n" + COUNTER,
         ):
             with self.subTest(source=source):
                 self.assertIn("sx_reactive_reason", metadata(source))

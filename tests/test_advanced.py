@@ -1,6 +1,6 @@
 from playwright.sync_api import expect
 
-STREAMX_FIXTURE = "advanced"
+VIEWBOLT_FIXTURE = "advanced"
 
 
 def visible(page, text):

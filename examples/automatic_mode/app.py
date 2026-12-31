@@ -1,4 +1,4 @@
-import streamx as st
+import viewbolt as st
 
 units = st.slider("Units", 1, 100, 5)
 price = st.slider("Unit price", 10, 500, 80)
