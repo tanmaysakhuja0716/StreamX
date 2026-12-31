@@ -165,7 +165,7 @@ resources already available on the user's device.
 Backend resource consumption still depends on API traffic,
 database operations and application-specific workloads.
 
-## Requests Compatibility in v0.8.0
+## Requests Compatibility in v0.8.1
 
 ViewBolt provides browser-compatible HTTP functionality
 through its JavaScript Requests adapter.

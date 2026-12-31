@@ -32,7 +32,7 @@ Alternatively, install from a local source checkout.
 
 ## Hybrid Runtime
 
-Hybrid runtime functionality is available in ViewBolt 0.8.0.
+Hybrid runtime functionality is available in ViewBolt 0.8.1.
 
 Install compatible Python packages in your build environment.
 
@@ -133,5 +133,3 @@ and its frontend assets.
 See [reactive execution](REACTIVE_RUNTIME.md) for automatic mode selection, HTTP examples and fallback rules.
 
 See the [release notes](RELEASE_NOTES.md).
-
-[Upgrade an existing app](MIGRATION.md)

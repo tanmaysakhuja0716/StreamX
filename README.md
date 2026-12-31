@@ -11,7 +11,7 @@ ViewBolt is a browser-first Python frontend framework. Write widgets and
 application logic in Python, then build a static site that runs supported
 code in the browser. Connect it to your own API for shared data and authentication.
 
-[Getting started](docs/GETTING_STARTED.md) · [Migrating an existing app](docs/MIGRATION.md)
+[Getting started](docs/GETTING_STARTED.md)
 
 ## Architecture
 
@@ -41,7 +41,7 @@ business logic should remain on trusted backend servers.
 
 ## Hybrid Python Runtime
 
-ViewBolt v0.8.0 includes a hybrid execution
+ViewBolt v0.8.1 includes a hybrid execution
 architecture combining Transcrypt and Brython.
 
 - Conditional Python runtime initialization
@@ -60,18 +60,12 @@ Package and language compatibility remains partial.
 See [Hybrid Runtime Documentation](docs/HYBRID_RUNTIME.md)
 for examples, architecture and limitations.
 
-## What's New in v0.8.0
+## What's New in v0.8.1
 
-### StreamX is now ViewBolt
+### ViewBolt documentation
 
-- Install `viewbolt-ui` and use `import viewbolt as ui` in a new app.
-- For an existing app, change `import streamx as st` to `import viewbolt as st` to keep all your widget calls.
-- Run `viewbolt run app.py` for development or `viewbolt build app.py` for a static build.
-- The CLI, compiler, browser runtime, examples and documentation now use ViewBolt.
-- Update `STREAMX_` environment variables to `VIEWBOLT_` and `# streamx: full` to `# viewbolt: full`.
-- Existing releases remain under their original package name. Rebuild older apps before deploying.
-
-See the [migration guide](docs/MIGRATION.md) for storage and integration details.
+- Updated the installation instructions and Python quick start.
+- Clarified how to run the development server and build a static site.
 
 See the [changelog](CHANGELOG.md) for previous releases.
 
@@ -111,7 +105,7 @@ viewbolt --version
 ### Alternative: Install from GitHub
 
 ```bash
-pip install https://github.com/tanmaysakhuja0716/ViewBolt/releases/download/v0.8.0/viewbolt_ui-0.8.0-py3-none-any.whl
+pip install https://github.com/tanmaysakhuja0716/ViewBolt/releases/download/v0.8.1/viewbolt_ui-0.8.1-py3-none-any.whl
 ```
 
 - [PyPI Package](https://pypi.org/project/viewbolt-ui/)
@@ -246,7 +240,7 @@ ViewBolt/
 
 ## Testing and Stability
 
-StreamX 0.5.0 passed 254 automated regression tests.
+Version 0.5.0 passed 254 automated regression tests.
 
 Testing covers compiler functionality, Python logic,
 widgets, runtime behavior, navigation, HTTP requests,
@@ -285,7 +279,7 @@ for backend authorization.
 
 ## Project Status
 
-Version: 0.8.0
+Version: 0.8.1
 
 - Core framework implemented
 - Local production deployment tested

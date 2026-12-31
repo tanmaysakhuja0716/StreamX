@@ -3,7 +3,7 @@
 The hybrid runtime extends ViewBolt's Python compatibility
 through a combination of Transcrypt and Brython.
 
-ViewBolt 0.8.0 includes the hybrid Python runtime.
+ViewBolt 0.8.1 includes the hybrid Python runtime.
 
 ## Architecture
 

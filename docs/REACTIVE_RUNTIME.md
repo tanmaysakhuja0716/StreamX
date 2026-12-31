@@ -1,6 +1,6 @@
 # Reactive execution
 
-ViewBolt 0.8.0 analyzes apps automatically during development and production
+ViewBolt 0.8.1 analyzes apps automatically during development and production
 builds. Save this example as `app.py` and run `viewbolt run app.py`.
 
 ```python

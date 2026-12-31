@@ -1,27 +1,30 @@
 # Changelog
 
-All notable changes to StreamX are documented here.
+All notable changes to ViewBolt are documented here.
+
+## 0.8.1
+
+### ViewBolt documentation
+
+- Updated the installation instructions and Python quick start.
+- Clarified how to run the development server and build a static site.
 
 ## 0.8.0
 
-### StreamX is now ViewBolt
+### Build the web in Python
 
-- Install `viewbolt-ui` and use `import viewbolt as ui` in a new app.
-- For an existing app, change `import streamx as st` to `import viewbolt as st` to keep all your widget calls.
-- Run `viewbolt run app.py` for development or `viewbolt build app.py` for a static build.
-- The CLI, compiler, browser runtime, examples and documentation now use ViewBolt.
-- Update `STREAMX_` environment variables to `VIEWBOLT_` and `# streamx: full` to `# viewbolt: full`.
-- Existing releases remain under their original package name. Rebuild older apps before deploying.
-
-See the [migration guide](docs/MIGRATION.md) for storage and integration details.
+- Create interactive interfaces with `import viewbolt as ui`.
+- Start a development server with `viewbolt run app.py`.
+- Generate a static site with `viewbolt build app.py`.
+- Use reactive updates for supported Python code and connect your app to backend APIs.
 
 ## 0.7.0
 
-StreamX adds HTTPX2 alongside Requests. A single Python app can use either client or both. Static builds include the HTTP clients detected in the application and its local modules.
+ViewBolt adds HTTPX2 alongside Requests. A single Python app can use either client or both. Static builds include the HTTP clients detected in the application and its local modules.
 
 ### Local compatibility results
 
-- Requests matched 135 of 135 comparable cases against Python Requests 2.32.3. Nine StreamX batch checks passed.
+- Requests matched 135 of 135 comparable cases against Python Requests 2.32.3. Nine ViewBolt batch checks passed.
 - HTTPX2 matched 133 of 133 comparable cases against Python HTTPX2 2.18.4 after a fix for prepared request URLs. Five separate Requests authentication checks passed.
 - Each comparison reported seven browser-specific cases separately, covering manual redirects, redirect history and cookie handling. These results cover the tested operations only.
 
@@ -29,7 +32,7 @@ StreamX adds HTTPX2 alongside Requests. A single Python app can use either clien
 
 - Use `import requests` or `import httpx2`. The browser bundles adapt selected upstream code through Transcrypt and use Fetch for network access.
 - HTTPX2 supports selected `Client` and `AsyncClient` operations, including building and sending prepared requests. For a local example, see `examples/http_ports`.
-- StreamX extends Requests with `get_many()` and `request_many()` on the module and on sessions. Independent requests run concurrently and results retain input order. The default concurrency limit is four.
+- ViewBolt extends Requests with `get_many()` and `request_many()` on the module and on sessions. Independent requests run concurrently and results retain input order. The default concurrency limit is four.
 - The `bearer_token` shortcut sets the Authorization header. Browser-managed cookies use the separate `credentials` option. Browser policies still apply to cookies, redirects and cross-origin requests.
 - Receive server-sent events with `st.sse()` or exchange messages with `st.websocket()`. See `examples/realtime`.
 
@@ -82,7 +85,7 @@ StreamX adds HTTPX2 alongside Requests. A single Python app can use either clien
 ### Automatic reactive execution
 
 - Enable dependency analysis by default for development and production builds.
-- Support a first-line `# streamx: full` directive for apps that rely on full reruns.
+- Support a first-line `# viewbolt: full` directive for apps that rely on full reruns.
 - Add an advanced planner using Beniget and gast for supported Python calculations.
 - Reuse intermediate results and selected shared lists across dependent calculations.
 - Track active conditional reads and analyze pure helpers across sibling files.
